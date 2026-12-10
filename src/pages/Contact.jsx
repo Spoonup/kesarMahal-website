@@ -13,8 +13,6 @@ export default function Contact() {
     <Prose eyebrow="House" title="Contact us" intro="Questions about an order, a product or a gift? Write to us and a person will reply.">
       <div className="flex flex-col gap-1">
         <span>Email: <a href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a></span>
-        <span>Phone: {CONTACT.phone}</span>
-        <span>Address: {CONTACT.address}</span>
         <span>Hours: {CONTACT.hours}</span>
       </div>
       <form className="mt-2 flex flex-col gap-3" onSubmit={e => { e.preventDefault(); window.location.href = href; }}>

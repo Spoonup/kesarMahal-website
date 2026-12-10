@@ -6,7 +6,7 @@ import usePageMeta from '../usePageMeta';
 export default function Privacy() {
   usePageMeta('Privacy', 'How Kesar Mahal handles your information.');
   return (
-    <Prose eyebrow="Legal" title="Privacy policy" intro="Draft for the owner to review before launch. [to confirm with legal advice]">
+    <Prose eyebrow="Legal" title="Privacy policy" intro="How we collect, use and look after the information you share with us.">
       <h2>What we collect</h2>
       <p>The details you give us to place an order or write to us: name, phone, email and delivery address. We also keep your bag and sign-in on your device so the shop works.</p>
       <h2>How we use it</h2>
