@@ -2,9 +2,102 @@ User-agent: *
 Allow: /
 Disallow: /bag
 Disallow: /checkout
+Disallow: /confirmed/
 Disallow: /account
 Disallow: /signin
+Disallow: /track
+Disallow: /auth/
+
+# AI search & citation crawlers
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /bag
+Disallow: /checkout
 Disallow: /confirmed/
+Disallow: /account
+Disallow: /signin
+Disallow: /track
+Disallow: /auth/
+
+User-agent: ChatGPT-User
+Allow: /
+Disallow: /bag
+Disallow: /checkout
+Disallow: /confirmed/
+Disallow: /account
+Disallow: /signin
+Disallow: /track
+Disallow: /auth/
+
+User-agent: Claude-SearchBot
+Allow: /
+Disallow: /bag
+Disallow: /checkout
+Disallow: /confirmed/
+Disallow: /account
+Disallow: /signin
+Disallow: /track
+Disallow: /auth/
+
+User-agent: Claude-User
+Allow: /
+Disallow: /bag
+Disallow: /checkout
+Disallow: /confirmed/
+Disallow: /account
+Disallow: /signin
+Disallow: /track
+Disallow: /auth/
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /bag
+Disallow: /checkout
+Disallow: /confirmed/
+Disallow: /account
+Disallow: /signin
+Disallow: /track
+Disallow: /auth/
+
+User-agent: Perplexity-User
+Allow: /
+Disallow: /bag
+Disallow: /checkout
+Disallow: /confirmed/
+Disallow: /account
+Disallow: /signin
+Disallow: /track
+Disallow: /auth/
+
+# AI training crawlers
+User-agent: GPTBot
+Allow: /
+Disallow: /bag
+Disallow: /checkout
+Disallow: /confirmed/
+Disallow: /account
+Disallow: /signin
+Disallow: /track
+Disallow: /auth/
+
+User-agent: ClaudeBot
+Allow: /
+Disallow: /bag
+Disallow: /checkout
+Disallow: /confirmed/
+Disallow: /account
+Disallow: /signin
+Disallow: /track
+Disallow: /auth/
+
+User-agent: Google-Extended
+Allow: /
+Disallow: /bag
+Disallow: /checkout
+Disallow: /confirmed/
+Disallow: /account
+Disallow: /signin
+Disallow: /track
 Disallow: /auth/
 
 Sitemap: https://kesarmahal.com/sitemap.xml

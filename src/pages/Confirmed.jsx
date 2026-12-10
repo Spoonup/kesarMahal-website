@@ -11,7 +11,7 @@ const day = d => new Date(d).toLocaleDateString('en-IN', { weekday: 'short', day
 
 // A guest can read their order only with the token saved when it was placed; a signed-in owner needs none.
 export default function Confirmed() {
-  usePageMeta('Your order');
+  usePageMeta('Your order', undefined, undefined, { noindex: true });
   const { id } = useParams();
   const { user, authReady } = useStore();
   const [state, setState] = useState({ status: 'loading', order: null, error: '' });
@@ -26,7 +26,7 @@ export default function Confirmed() {
   return (
     <>
       <div className={cx('flex justify-center border-b border-line bg-ivory py-5', PX)}><Wordmark size={24} /></div>
-      <div className="mx-auto flex max-w-[900px] flex-col items-center gap-[22px] px-5 pb-20 pt-[72px] text-center">
+      <main className="mx-auto flex max-w-[900px] flex-col items-center gap-[22px] px-5 pb-20 pt-[72px] text-center">
         {status === 'loading' && <p aria-busy="true" className="text-muted">Fetching your order…</p>}
         {status === 'error' && <ErrorBox retry={load} className="w-full max-w-[520px] text-left">{error}{!getOrderToken(id) && !user ? ' Sign in to see orders linked to your account.' : ''}</ErrorBox>}
         {order && (
@@ -57,7 +57,7 @@ export default function Confirmed() {
             <div className="flex flex-wrap justify-center gap-3.5">{info.ended && <Btn to="/contact">CONTACT US</Btn>}{user && <Btn to="/account" ghost={info.ended}>MY ORDERS</Btn>}<Btn to="/shop" ghost={Boolean(user) || info.ended}>KEEP BROWSING</Btn></div>
           </>
         )}
-      </div>
+      </main>
     </>
   );
 }

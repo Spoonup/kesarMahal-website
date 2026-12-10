@@ -5,9 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && node scripts/prerender.mjs",
     "preview": "vite preview",
-    "check:launch": "! grep -rn 'to confirm' src"
+    "check:launch": "! grep -rn 'to confirm' src",
+    "test:seo": "node scripts/verify-seo.mjs"
   },
   "dependencies": {
     "react": "^18.3.1",

@@ -2,9 +2,12 @@ import { Link } from 'react-router-dom';
 import { Prose } from '../components/ui';
 import { CONTACT } from '../contact';
 import usePageMeta from '../usePageMeta';
+import { breadcrumbSchema } from '../seo';
 
 export default function Privacy() {
-  usePageMeta('Privacy', 'How Kesar Mahal handles your information.');
+  usePageMeta('Privacy Policy | Kesar Mahal', 'How Kesar Mahal collects, uses and protects your personal and order information.', undefined, {
+    jsonLd: breadcrumbSchema([{ name: 'Home', path: '/' }, { name: 'Privacy policy', path: '/privacy' }])
+  });
   return (
     <Prose eyebrow="Legal" title="Privacy policy" intro="How we collect, use and look after the information you share with us.">
       <h2>What we collect</h2>

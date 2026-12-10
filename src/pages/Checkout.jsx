@@ -92,7 +92,7 @@ const LABELS = { name: 'Full name', phone: 'Mobile', email: 'Email', line1: 'Add
 const UNAVAILABLE = 'Online payment is temporarily unavailable. Please try again in a little while.';
 
 export default function Checkout() {
-  usePageMeta('Checkout');
+  usePageMeta('Checkout', undefined, undefined, { noindex: true });
   const { lines, gifts, user, settings, settingsError, loadSettings, byId, clear } = useStore();
   const nav = useNavigate();
   const [f, setF] = useState({ name: '', phone: '', email: '', line1: '', landmark: '', city: '', pincode: '' });
@@ -170,10 +170,10 @@ export default function Checkout() {
   if (pending) {
     const retry = () => finish(pending);
     return (
-      <div className="pb-24 lg:pb-0">
+      <main className="pb-24 lg:pb-0">
         <div className={cx('flex items-center justify-between border-b border-line bg-ivory py-5', PX)}><Wordmark size={24} className="items-start" /><span className="text-[13px] text-muted">Secure checkout</span></div>
         <div className={cx('mx-auto flex max-w-[640px] flex-col gap-4 py-14', PX)} role="status" aria-live="polite">
-          <H2 className="text-[32px]">Payment received, confirming your order</H2>
+          <h1 className="font-display text-[32px] font-medium leading-[1.08] text-maroon">Payment received, confirming your order</h1>
           {confirm === 'confirming' ? (
             <p className="text-[15px] font-light">We are confirming your order with our store. This can take a few seconds; please keep this page open. You will not be charged again.</p>
           ) : (
@@ -185,7 +185,7 @@ export default function Checkout() {
             </>
           )}
         </div>
-      </div>
+      </main>
     );
   }
   if (!lines.length) return <Navigate to="/bag" replace />;
@@ -253,8 +253,10 @@ export default function Checkout() {
   const payLabel = busy ? 'PLACING ORDER…' : online ? `PAY ${fmt(total)}` : 'PAYMENT UNAVAILABLE';
 
   return (
-    <form onSubmit={submit} noValidate id="checkout-form" className="pb-24 lg:pb-0">
-      <div className={cx('flex items-center justify-between border-b border-line bg-ivory py-5', PX)}><Wordmark size={24} className="items-start" /><span className="text-[13px] text-muted">Secure checkout</span></div>
+    <main>
+      <form onSubmit={submit} noValidate id="checkout-form" className="pb-24 lg:pb-0">
+        <h1 className="sr-only">Checkout</h1>
+        <div className={cx('flex items-center justify-between border-b border-line bg-ivory py-5', PX)}><Wordmark size={24} className="items-start" /><span className="text-[13px] text-muted">Secure checkout</span></div>
       <div className="grid items-start lg:grid-cols-[minmax(0,1fr)_420px]">
         <div className={cx('flex flex-col gap-8 pb-16 pt-11', PX)}>
           {errList.length > 0 && (
@@ -317,6 +319,7 @@ export default function Checkout() {
         <div className="flex flex-col leading-tight"><span className="text-[12px] text-muted">Total</span><span className="font-display text-[22px] font-medium">{quote ? fmt(total) : '…'}</span></div>
         <Btn className="flex-1" disabled={payDisabled} aria-busy={busy}>{busy ? 'PLACING ORDER…' : online ? 'PAY NOW' : 'PAYMENT UNAVAILABLE'}</Btn>
       </div>
-    </form>
+      </form>
+    </main>
   );
 }

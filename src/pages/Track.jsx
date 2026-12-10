@@ -11,7 +11,7 @@ const date = d => (d ? new Date(d).toLocaleDateString('en-IN', { day: 'numeric',
 // The backend can open an order only by its internal id plus the token saved on the device that placed it, so this
 // page lists the orders saved on THIS device. A lookup by order number needs a backend endpoint (docs/BACKEND-REQUESTS.md #5).
 export default function Track() {
-  usePageMeta('Track an order', 'Open orders placed on this device.');
+  usePageMeta('Track an order', 'Open orders placed on this device.', undefined, { noindex: true });
   const { user } = useStore();
   const [rows, setRows] = useState(null);
   useEffect(() => {

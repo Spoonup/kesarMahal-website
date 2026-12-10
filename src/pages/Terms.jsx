@@ -1,9 +1,12 @@
 import { Link } from 'react-router-dom';
 import { Prose } from '../components/ui';
 import usePageMeta from '../usePageMeta';
+import { breadcrumbSchema } from '../seo';
 
 export default function Terms() {
-  usePageMeta('Terms', 'Terms of sale for Kesar Mahal.');
+  usePageMeta('Terms of Sale | Kesar Mahal', 'Terms of sale for ordering Kashmiri saffron, dry fruits, honey and kahwa from Kesar Mahal.', undefined, {
+    jsonLd: breadcrumbSchema([{ name: 'Home', path: '/' }, { name: 'Terms of sale', path: '/terms' }])
+  });
   return (
     <Prose eyebrow="Legal" title="Terms of sale" intro="The terms that apply when you place an order on Kesar Mahal.">
       <h2>Orders and prices</h2>
