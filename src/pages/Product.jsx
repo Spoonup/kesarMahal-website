@@ -5,6 +5,7 @@ import { useStore, MAX_QTY } from '../store';
 import { Photo, Badge, ProductCard, Skeleton, ErrorBox, Btn, Label, H1, H2, PX, cx } from '../components/ui';
 import NotFound from './NotFound';
 import usePageMeta from '../usePageMeta';
+import { productSchema, breadcrumbSchema, productTitle } from '../seo';
 
 const Fold = ({ title, children }) => (
   <details className="group border-b border-line text-[14.5px]">
@@ -20,7 +21,24 @@ export default function Product() {
   const [qty, setQty] = useState(1);
   useEffect(() => { setSize(0); setQty(1); }, [id]);
   const found = catalogue.status === 'ready' ? byId(id) : null;
-  usePageMeta(found ? found.name : catalogue.status === 'ready' ? 'Product not found' : 'Product', found ? (found.desc || `${found.name} from Kesar Mahal, shipped across India.`).slice(0, 200) : undefined, found?.img || undefined);
+  const notFound = catalogue.status === 'ready' && !found;
+  usePageMeta(
+    found ? productTitle(found) : notFound ? 'Product not found' : 'Product',
+    found ? (found.desc || `${found.name} from Kesar Mahal, shipped across India.`).slice(0, 200) : undefined,
+    found?.img || undefined,
+    found ? {
+      ogType: 'product',
+      jsonLd: [
+        productSchema(found),
+        breadcrumbSchema([
+          { name: 'Home', path: '/' },
+          { name: 'Shop', path: '/shop' },
+          { name: found.room, path: `/shop?category=${encodeURIComponent(found.room)}` },
+          { name: found.name, path: `/product/${found.id}` }
+        ])
+      ]
+    } : { noindex: notFound }
+  );
   if (catalogue.status === 'loading') return <div className="pt-12"><Skeleton n={3} /></div>;
   if (catalogue.status === 'error') return <div className={cx('py-12', PX)}><ErrorBox retry={loadCatalogue}>{catalogue.error}</ErrorBox></div>;
   const p = byId(id);
@@ -32,7 +50,15 @@ export default function Product() {
   const more = catalogue.products.filter(x => x.id !== p.id && x.category === p.category).slice(0, 4);
   return (
     <>
-      <div className={cx('pt-5 text-[12.5px] text-muted', PX)}><Link to="/shop">Shop</Link> / <Link to={`/shop?category=${encodeURIComponent(p.room)}`}>{p.room}</Link> / <span className="text-ink">{p.name}</span></div>
+      <nav aria-label="Breadcrumb" className={cx('pt-5 text-[12.5px] text-muted', PX)}>
+        <ol className="flex flex-wrap items-center gap-1.5">
+          <li><Link to="/shop">Shop</Link></li>
+          <li aria-hidden="true">/</li>
+          <li><Link to={`/shop?category=${encodeURIComponent(p.room)}`}>{p.room}</Link></li>
+          <li aria-hidden="true">/</li>
+          <li aria-current="page" className="text-ink">{p.name}</li>
+        </ol>
+      </nav>
       <div className={cx('grid gap-14 pb-16 pt-6 lg:grid-cols-[1.1fr_1fr]', PX)}>
         <div className="p-2"><div className="aspect-[4/5] overflow-hidden rounded-t-[240px] outline outline-1 outline-offset-8 outline-gold"><Photo src={p.img} label={p.name} /></div></div>
         <div className="flex flex-col gap-[22px] pt-3">

@@ -8,7 +8,7 @@ import { safeNext } from '../safeNext';
 
 // Where the backend sends the browser after Google: swap the one-time code for a session.
 export default function GoogleCallback() {
-  usePageMeta('Signing in');
+  usePageMeta('Signing in', undefined, undefined, { noindex: true });
   const { signIn } = useStore();
   const nav = useNavigate();
   const [params] = useSearchParams();
@@ -28,8 +28,8 @@ export default function GoogleCallback() {
       .catch(e => setErr(friendly(e)));
   }, [code, next, signIn, nav]);
   return (
-    <div className="grid min-h-[60vh] place-items-center px-6 text-center">
+    <main className="grid min-h-[60vh] place-items-center px-6 text-center">
       {err ? <div className="flex flex-col items-center gap-4"><ErrorBox>{err}</ErrorBox><Link to="/signin" className="border-b border-maroon text-maroon">Back to sign in</Link></div> : <p className="font-display text-2xl">Signing you in…</p>}
-    </div>
+    </main>
   );
 }

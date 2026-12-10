@@ -6,7 +6,7 @@ import { friendly } from '../api';
 import usePageMeta from '../usePageMeta';
 
 export default function Bag() {
-  usePageMeta('Your bag');
+  usePageMeta('Your bag', undefined, undefined, { noindex: true });
   const { lines, gifts, setQty, remove, removeGift, byId, catalogue } = useStore();
   const { status, quote, error } = useQuote();
   if (!lines.length) return (

@@ -5,6 +5,7 @@ import { BOXES, BOX_COLOURS, NOTE_MAX, boxProductOf, treasuresOf, fmt } from '..
 import { hasUnpriced } from '../components/Summary';
 import { Photo, Btn, Label, Eyebrow, H1, Lines, Line, Skeleton, ErrorBox, PX, cx } from '../components/ui';
 import usePageMeta from '../usePageMeta';
+import { collectionSchema, breadcrumbSchema } from '../seo';
 
 const Step = ({ n, title, right, children }) => (
   <div className="flex flex-col gap-3.5">
@@ -16,7 +17,6 @@ const opt = on => cx('flex flex-col gap-1.5 border bg-ivory p-3 text-left sm:p-[
 const sizesOf = p => p.sizes.filter(z => z.price > 0);
 
 export default function Gifting() {
-  usePageMeta('Build a gift box', 'Choose a Kesar Mahal gift box, fill it with Kashmiri treasures and add a note.');
   const { catalogue, loadCatalogue, addGift } = useStore();
   const [tierKey, setTierKey] = useState('Chinar');
   const [picks, setPicks] = useState([]);          // product ids, in order chosen
@@ -31,6 +31,22 @@ export default function Gifting() {
   const box = boxes.find(b => b.key === tierKey && b.item) || boxes.find(b => b.item) || boxes.find(b => b.key === tierKey);
   const colour = BOX_COLOURS[ci];
   const treasures = useMemo(() => treasuresOf(live), [live]);
+  usePageMeta(
+    'Luxury Kashmiri Dry Fruit Gift Boxes | Kesar Mahal',
+    'Build a custom Kesar Mahal gift box with Kashmiri saffron, Mamra almonds, walnut kernels, honey and a handwritten note. Shipped across India.',
+    undefined,
+    {
+      jsonLd: [
+        collectionSchema({
+          name: 'Build a Kashmiri Gift Box',
+          description: 'Choose a Kesar Mahal gift box, fill it with Kashmiri saffron, dry fruits and honey, and add a personal note.',
+          path: '/gifting',
+          products: treasures
+        }),
+        breadcrumbSchema([{ name: 'Home', path: '/' }, { name: 'Gifting', path: '/gifting' }])
+      ]
+    }
+  );
   const sizeFor = p => sizesOf(p).find(z => z.id === sizeOf[p.id]) || sizesOf(p)[0];
   const chosen = picks.slice(0, box.n).map(id => treasures.find(t => t.id === id)).filter(Boolean);
   const full = chosen.length === box.n;

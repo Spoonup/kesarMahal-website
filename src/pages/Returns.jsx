@@ -1,9 +1,16 @@
 import { Link } from 'react-router-dom';
 import { Prose } from '../components/ui';
 import usePageMeta from '../usePageMeta';
+import { pageSchema, breadcrumbSchema } from '../seo';
 
 export default function Returns() {
-  usePageMeta('Returns & refunds', 'How returns, complaints and refunds work at Kesar Mahal.');
+  const desc = 'Returns for damaged products reported within 24 hours of delivery, and refunds to the original payment method within 4–7 working days at Kesar Mahal.';
+  usePageMeta('Returns & Refunds Policy | Kesar Mahal', desc, undefined, {
+    jsonLd: [
+      pageSchema({ type: 'WebPage', name: 'Returns & refunds — Kesar Mahal', description: desc, path: '/returns' }),
+      breadcrumbSchema([{ name: 'Home', path: '/' }, { name: 'Returns & refunds', path: '/returns' }])
+    ]
+  });
   return (
     <Prose title="Returns & refunds" intro="If your order arrives damaged, let us know right away and we will make it right.">
       <h2>Damaged products</h2>

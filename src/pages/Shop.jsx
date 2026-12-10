@@ -3,9 +3,9 @@ import { useStore } from '../store';
 import { roomsOf, resolveShelf, isBox } from '../data';
 import { ProductCard, Skeleton, ErrorBox, Btn, Eyebrow, ShelfTabs, H1, H2, PX, cx } from '../components/ui';
 import usePageMeta from '../usePageMeta';
+import { collectionSchema, breadcrumbSchema } from '../seo';
 
 export default function Shop() {
-  usePageMeta('Shop the pantry', 'Browse Kashmiri saffron, dry fruits, honey and kahwa. Prices shown before GST.');
   const { catalogue, loadCatalogue } = useStore();
   const [params, setParams] = useSearchParams();
   const raw = params.get('category') || 'All';
@@ -13,6 +13,23 @@ export default function Shop() {
   const q = params.get('q') || '';
   const needle = q.trim().toLowerCase();
   const live = catalogue.products.filter(p => !isBox(p));
+  usePageMeta(
+    'Shop Kashmiri Saffron, Dry Fruits & Kahwa | Kesar Mahal',
+    'Browse Kashmiri Mongra saffron, Mamra almonds, walnut kernels, Acacia honey, kahwa and pantry essentials. Prices shown before GST; shipped across India.',
+    undefined,
+    {
+      canonicalPath: '/shop',
+      jsonLd: [
+        collectionSchema({
+          name: 'Shop the Kesar Mahal Pantry',
+          description: 'Kashmiri saffron, dry fruits, honey and kahwa shipped across India.',
+          path: '/shop',
+          products: live
+        }),
+        breadcrumbSchema([{ name: 'Home', path: '/' }, { name: 'Shop', path: '/shop' }])
+      ]
+    }
+  );
   const rooms = roomsOf(live);
   const cats = ['All', ...rooms];
   const match = p => (category === 'All' || p.room === category) && (!needle || `${p.name} ${p.sub || ''} ${p.room} ${p.category || ''} ${p.desc || ''}`.toLowerCase().includes(needle));

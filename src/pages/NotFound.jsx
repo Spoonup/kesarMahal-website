@@ -2,7 +2,7 @@ import { Btn, Label, H1 } from '../components/ui';
 import usePageMeta from '../usePageMeta';
 
 export default function NotFound() {
-  usePageMeta('Page not found');
+  usePageMeta('Page not found', undefined, undefined, { noindex: true });
   return (
     <div className="flex flex-col items-center gap-[22px] px-5 py-20 text-center">
       <div className="h-28 w-[140px] bg-[url('/assets/km-logo.jpg')] bg-[length:627%_auto] bg-[position:50.3%_8.2%] bg-no-repeat mix-blend-multiply" />

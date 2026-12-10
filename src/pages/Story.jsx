@@ -1,5 +1,6 @@
 import { Photo, Eyebrow, H1, H2, Btn, PX, cx } from '../components/ui';
 import usePageMeta from '../usePageMeta';
+import { pageSchema, breadcrumbSchema } from '../seo';
 
 const steps = [
   ['Source', 'We buy directly from orchard families in Budgam, Kulgam and Shopian, and from saffron growers on the karewas of Pampore. We pay on the day, not at the end of the season.'],
@@ -13,7 +14,13 @@ const cards = [
 ];
 
 export default function Story() {
-  usePageMeta('Our story', 'How Kesar Mahal brings saffron, walnuts and almonds from the growers of Kashmir to your door.');
+  const desc = 'How Kesar Mahal sources saffron from Pampore and walnuts and almonds from orchard families in Budgam, Kulgam and Shopian, graded and sealed in Srinagar.';
+  usePageMeta('Our Story — Direct from Kashmir Orchards | Kesar Mahal', desc, undefined, {
+    jsonLd: [
+      pageSchema({ type: 'AboutPage', name: 'Our Story — Kesar Mahal', description: desc, path: '/story' }),
+      breadcrumbSchema([{ name: 'Home', path: '/' }, { name: 'Our Story', path: '/story' }])
+    ]
+  });
   return (
     <>
       <div className="relative h-[min(560px,70vh)]">

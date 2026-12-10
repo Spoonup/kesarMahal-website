@@ -10,7 +10,7 @@ const navItem = 'px-3.5 py-2.5 text-left';
 const blank = { label: 'Home', line1: '', city: '', pincode: '' };
 
 export default function Account() {
-  usePageMeta('Your account');
+  usePageMeta('Your account', undefined, undefined, { noindex: true });
   const { user, authReady, signOut, add, byId } = useStore();
   const nav = useNavigate();
   const [orders, setOrders] = useState({ status: 'loading', rows: [], error: '' });
@@ -32,7 +32,7 @@ export default function Account() {
   return (
     <div className={cx('grid gap-12 pb-[72px] pt-12 md:grid-cols-[240px_minmax(0,1fr)]', PX)}>
       <aside className="flex flex-col text-[15px]">
-        <span className="mb-4 font-display text-[30px] font-medium text-maroon">Salaam, {user.username}</span>
+        <h1 className="mb-4 font-display text-[30px] font-medium text-maroon">Salaam, {user.username}</h1>
         <span className={cx(navItem, 'bg-maroon text-ivory')}>Orders</span><span className={navItem}>{user.email}</span>
         <TextBtn className={cx(navItem, 'text-muted')} onClick={() => { signOut(); nav('/'); }}>Sign out</TextBtn>
       </aside>

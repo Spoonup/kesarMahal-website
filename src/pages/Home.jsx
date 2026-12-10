@@ -3,6 +3,7 @@ import { useStore } from '../store';
 import { categoriesOf, isBox } from '../data';
 import { ProductCard, Skeleton, ErrorBox, Photo, SectionHead, Btn, ULink, Eyebrow, H2, Diamond, Arch, PX, cx } from '../components/ui';
 import usePageMeta from '../usePageMeta';
+import { orgSchema, websiteSchema, DEFAULT_DESC } from '../seo';
 
 const steps = [
   ['I', 'Choose your treasures', 'Saffron, dry fruits, honey and kahwa from the Kesar Mahal pantry.'],
@@ -17,7 +18,7 @@ const Trust = () => (
 );
 
 export default function Home() {
-  usePageMeta(null, 'Kashmiri saffron, almonds, walnuts, honey and kahwa, shipped across India.');
+  usePageMeta(null, DEFAULT_DESC, undefined, { jsonLd: [orgSchema(), websiteSchema()] });
   const { catalogue, loadCatalogue } = useStore();
   const products = catalogue.products.filter(p => !isBox(p));
   const best = products.filter(p => p.available).slice(0, 4);

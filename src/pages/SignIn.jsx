@@ -11,7 +11,7 @@ const Field = ({ label, ...p }) => (
 );
 
 export default function SignIn() {
-  usePageMeta('Sign in');
+  usePageMeta('Sign in', undefined, undefined, { noindex: true });
   const { signIn, settings } = useStore();
   const nav = useNavigate();
   const [params] = useSearchParams();
@@ -39,7 +39,7 @@ export default function SignIn() {
     } catch (ex) { setErr(friendly(ex)); setBusy(false); }
   };
   return (
-    <div className="grid min-h-screen lg:grid-cols-2">
+    <main className="grid min-h-screen lg:grid-cols-2">
       <div className="jaali hidden items-center justify-center p-10 lg:flex"><Arch gold2 className="max-w-[380px] aspect-[380/520]"><img src="/assets/km-logo.jpg" alt="" className="size-full object-cover" /></Arch></div>
       <form onSubmit={submit} className="flex flex-col justify-center gap-[22px] px-6 py-12 sm:px-12 lg:px-24 lg:py-20">
         <Link to="/" className="font-cinzel text-2xl font-medium text-maroon">Kesar Mahal</Link>
@@ -56,6 +56,6 @@ export default function SignIn() {
         <Btn disabled={busy}>{busy ? 'PLEASE WAIT…' : signup ? 'CREATE ACCOUNT' : 'SIGN IN'}</Btn>
         <button type="button" className="self-start border-b border-maroon text-[13.5px] text-maroon" onClick={() => { setMode(signup ? 'login' : 'signup'); setErr(''); }}>{signup ? 'I already have an account' : 'New here? Create an account'}</button>
       </form>
-    </div>
+    </main>
   );
 }

@@ -2,9 +2,16 @@ import { useState } from 'react';
 import { Btn, Field, Prose } from '../components/ui';
 import { CONTACT, mailto } from '../contact';
 import usePageMeta from '../usePageMeta';
+import { pageSchema, breadcrumbSchema } from '../seo';
 
 export default function Contact() {
-  usePageMeta('Contact', 'Get in touch with Kesar Mahal about an order or a gift.');
+  const desc = 'Contact Kesar Mahal at info@spoonupfoods.com for help with an order, product question or custom Kashmiri dry-fruit gift box. Hours: 11:00 AM – 7:00 PM.';
+  usePageMeta('Contact Us | Kesar Mahal', desc, undefined, {
+    jsonLd: [
+      pageSchema({ type: 'ContactPage', name: 'Contact Kesar Mahal', description: desc, path: '/contact' }),
+      breadcrumbSchema([{ name: 'Home', path: '/' }, { name: 'Contact', path: '/contact' }])
+    ]
+  });
   const [f, setF] = useState({ name: '', email: '', phone: '', order: '', message: '' });
   const set = k => e => setF(s => ({ ...s, [k]: e.target.value }));
   const body = `${f.message}\n\nName: ${f.name}\nEmail: ${f.email}\nPhone: ${f.phone || '-'}\nOrder number: ${f.order || '-'}`;
