@@ -5,7 +5,7 @@ import usePageMeta from '../usePageMeta';
 export default function Terms() {
   usePageMeta('Terms', 'Terms of sale for Kesar Mahal.');
   return (
-    <Prose eyebrow="Legal" title="Terms of sale" intro="Draft for the owner to review before launch. [to confirm with legal advice]">
+    <Prose eyebrow="Legal" title="Terms of sale" intro="The terms that apply when you place an order on Kesar Mahal.">
       <h2>Orders and prices</h2>
       <p>Prices are in rupees and exclude GST; GST is added at checkout and shown in your total. The total confirmed at checkout is what you pay.</p>
       <h2>Payment</h2>
@@ -15,7 +15,7 @@ export default function Terms() {
       <h2>Returns</h2>
       <p>See <Link to="/returns">Returns & refunds</Link>.</p>
       <h2>Who we are</h2>
-      <p>Kesar Mahal is a Spoonup house. Legal entity name and address: [to confirm].</p>
+      <p>Kesar Mahal is a Spoonup house — the dry-fruit brand of SpoonUp Foods.</p>
     </Prose>
   );
 }
