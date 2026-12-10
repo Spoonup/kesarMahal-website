@@ -11,7 +11,35 @@
     "trailingSlash": false,
     "rewrites": [
       {
-        "source": "**",
+        "source": "/bag",
+        "destination": "/index.html"
+      },
+      {
+        "source": "/checkout",
+        "destination": "/index.html"
+      },
+      {
+        "source": "/account",
+        "destination": "/index.html"
+      },
+      {
+        "source": "/signin",
+        "destination": "/index.html"
+      },
+      {
+        "source": "/track",
+        "destination": "/index.html"
+      },
+      {
+        "source": "/confirmed/**",
+        "destination": "/index.html"
+      },
+      {
+        "source": "/auth/google/callback",
+        "destination": "/index.html"
+      },
+      {
+        "source": "/product/**",
         "destination": "/index.html"
       }
     ],
