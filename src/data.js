@@ -1,4 +1,22 @@
-export const fmt = n => { const v = Number(n || 0); const d = Number.isInteger(v) ? 0 : 2; return '₹' + v.toLocaleString('en-IN', { minimumFractionDigits: d, maximumFractionDigits: d }); };
+// Money in its own currency, in that currency's home locale. Whole amounts drop the decimals (₹1,250; $25); anything else keeps two.
+// No currency (old orders, INR responses, the prerender) = INR.
+const LOCALE = { INR: 'en-IN', USD: 'en-US', GBP: 'en-GB', CAD: 'en-CA' };
+const formatters = new Map();
+export const fmt = (n, currency) => {
+  const cur = currency || 'INR';
+  const v = Number(n || 0);
+  const d = Number.isInteger(v) ? 0 : 2;
+  const key = `${cur}|${d}`;
+  if (!formatters.has(key)) formatters.set(key, new Intl.NumberFormat(LOCALE[cur] || 'en-US', { style: 'currency', currency: cur, minimumFractionDigits: d, maximumFractionDigits: d }));
+  return formatters.get(key).format(v);
+};
+export const CURRENCY_NAMES = { INR: 'Indian rupees', USD: 'US dollars', GBP: 'British pounds', CAD: 'Canadian dollars' };
+// Where a shopper in this pricing country (server-decided: IN, US, GB, CA, OTHER) can have the pantry shipped, for copy.
+const SHIPS = { IN: 'across India', US: 'across the United States', GB: 'across the United Kingdom', CA: 'across Canada' };
+export const shipsTo = country => SHIPS[country] || 'internationally';
+// An order in the currency the customer was charged. Foreign orders carry `currency` + `chargedTotal`; older orders have neither (INR).
+export const orderCurrency = o => o?.currency || 'INR';
+export const orderTotal = o => (orderCurrency(o) !== 'INR' ? o.chargedTotal ?? o.totalAmount : o.totalAmount);
 
 const G = '#B08D57';
 const KESAR = '#C2431B';
@@ -42,9 +60,22 @@ export const adapt = p => {
   const sizes = all.filter(z => validPrice(z.price));
   return {
     id: p.id, name: p.name, category: p.category || 'Pantry', room: shelfOf(p.category), desc: p.description || '', img: p.imageUrl || '',
+    // Prices come in this currency (the server adds `currency` only for a foreign request).
+    currency: p.currency || 'INR',
     available: p.isAvailable !== false && sizes.length > 0, unpriced: sizes.length === 0, color: categoryColor(shelfOf(p.category)), sized, sizes
   };
 };
+
+// Row of GET /api/products/regional-prices (INR product + `regionalPrices`) -> the INR UI product plus
+// `regional[currency][sizeId ?? '']` = that size's price in that currency (unsized products use ''). Only valid prices are
+// kept; a currency the product is not sold in is absent. For search-engine markup only, never for selling.
+export const adaptRegional = p => ({
+  ...adapt(p),
+  regional: Object.fromEntries(Object.entries(p.regionalPrices || {}).map(([cur, r]) => [
+    cur,
+    Object.fromEntries((r?.sizes?.length ? r.sizes.map(s => [s.id, Number(s.price)]) : [['', Number(r?.price)]]).filter(([, n]) => validPrice(n)))
+  ]))
+});
 
 // Shelves in order that hold at least one product.
 export const roomsOf = live => SHELVES.filter(r => live.some(p => p.room === r));

@@ -6,6 +6,22 @@ const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } ca
 
 export const getUserToken = () => read('km_token', '');
 export const setUserToken = t => write('km_token', t || '');
+// The server decides the shopper's country (and so the currency) and signs it into an opaque token. It rides on every
+// request as x-country-token and is replaced whenever the server hands out a new one. Never decoded, never edited.
+const COUNTRY_KEY = 'km_country_token';
+export const getCountryToken = () => read(COUNTRY_KEY, '');
+// A replaced token means prices may now be in another currency: `km:country` tells the store to re-fetch. The first
+// token (none stored) is just kept: whatever was fetched without one was priced for the same detected country.
+// `sent` = the token the request carried. Only that token may be replaced (the server re-issues one only when it was
+// expired or invalid); a parallel first-visit request that went out without one must not overwrite the stored token.
+export function setCountryToken(token, source = '', sent = '') {
+  if (!token || typeof token !== 'string') return;
+  const previous = getCountryToken();
+  if (token === previous) return;
+  if (previous && sent !== previous) return;
+  write(COUNTRY_KEY, token);
+  if (previous) window.dispatchEvent(new CustomEvent('km:country', { detail: { source } }));
+}
 // Guest access to an order is only possible with the token the server returned when it was placed.
 export const getOrderToken = id => read('km_order_tokens', {})[id] || '';
 export const rememberOrder = (o, parent) => {
@@ -43,11 +59,24 @@ const MESSAGES = {
   GATEWAY_UNAVAILABLE: 'That payment method is not available right now. Please try again in a little while.',
   PAYMENT_AMOUNT_MISMATCH: 'The payment did not match the order total. Please contact us.',
   NOT_AVAILABLE_ON_STOREFRONT: 'That item is not sold on Kesar Mahal. Remove it from your bag to continue.',
-  INVALID_RETURN_TO: 'Google sign-in could not return to this site. Please use the Kesar Mahal website and try again.'
+  INVALID_RETURN_TO: 'Google sign-in could not return to this site. Please use the Kesar Mahal website and try again.',
+  // International orders
+  PHONE_COUNTRY_MISMATCH: 'Your phone number must use the country code of your delivery country.',
+  DELIVERY_COUNTRY_MISMATCH: 'We can only deliver this order to the country it is priced for. Check the delivery country.',
+  INVALID_COUNTRY: 'Choose your delivery country.',
+  INVALID_POSTAL_CODE: 'Enter a valid postal code for your delivery country.',
+  INVALID_STATE: 'Enter your state or province.',
+  NOT_AVAILABLE_IN_COUNTRY: 'One of the items in your bag is not sold in your country. Remove it to continue.',
+  NOT_AVAILABLE_ABROAD: 'One of the items in your bag cannot be shipped to your country. Remove it to continue.',
+  COUPON_NOT_AVAILABLE_ABROAD: 'Coupons can only be used on orders delivered in India.',
+  CREDIT_NOT_AVAILABLE_ABROAD: 'Store credit can only be used on orders delivered in India.',
+  COUNTRY_NOT_AVAILABLE: 'We do not deliver to your country yet.',
+  INTERNATIONAL_CHECKOUT_UNAVAILABLE: 'Orders from your country are not open yet. Please check back soon.',
+  INTL_CHECKOUT_MIGRATION_PENDING: 'Orders from your country are not open yet. Please check back soon.'
 };
 const GENERIC = 'Something went wrong. Please try again.';
 // Curated copy wins for these codes (the server text omits what the customer should do). Everything else keeps the server's own `error` text; the map fills in when a code arrives with no text.
-const PREFER_LOCAL = new Set(['NOT_AVAILABLE_ON_STOREFRONT', 'ONLINE_PAYMENT_UNAVAILABLE', 'PAYMENT_METHOD_NOT_AVAILABLE', 'GATEWAY_UNAVAILABLE', 'INVALID_RETURN_TO']);
+const PREFER_LOCAL = new Set(['NOT_AVAILABLE_ON_STOREFRONT', 'ONLINE_PAYMENT_UNAVAILABLE', 'PAYMENT_METHOD_NOT_AVAILABLE', 'GATEWAY_UNAVAILABLE', 'INVALID_RETURN_TO', 'NOT_AVAILABLE_IN_COUNTRY', 'NOT_AVAILABLE_ABROAD', 'INTERNATIONAL_CHECKOUT_UNAVAILABLE', 'INTL_CHECKOUT_MIGRATION_PENDING']);
 export const friendly = e => (PREFER_LOCAL.has(e?.code) ? MESSAGES[e.code] : '') || e?.serverMessage || MESSAGES[e?.code] || e?.message || GENERIC;
 
 async function request(path, { method = 'GET', body, orderToken } = {}) {
@@ -56,12 +85,16 @@ async function request(path, { method = 'GET', body, orderToken } = {}) {
   const user = getUserToken();
   if (user) headers['x-user-token'] = user;
   if (orderToken) headers['x-order-token'] = orderToken;
+  const country = getCountryToken();
+  if (country) headers['x-country-token'] = country;
   let res;
   try {
     res = await fetch(BASE + path, { method, headers, body: body ? JSON.stringify(body) : undefined });
   } catch {
     throw Object.assign(new Error('Could not reach the store. Check your connection and try again.'), { code: 'NETWORK' });
   }
+  // Cross-origin, this header is readable only if the API lists it in Access-Control-Expose-Headers.
+  setCountryToken(res.headers.get('x-country-token'), path, country);
   const data = await res.json().catch(() => ({}));
   if (res.status === 401 && user) { setUserToken(''); window.dispatchEvent(new Event('km:unauthorized')); }
   if (!res.ok) {
@@ -71,11 +104,21 @@ async function request(path, { method = 'GET', body, orderToken } = {}) {
   return data;
 }
 const post = (path, body) => request(path, { method: 'POST', body });
+let regional = null;
 
 export const api = {
-  settings: () => request('/api/settings'),
-  // Kesar Mahal sells only the Pantry range: products shipped in days, anywhere in India. The server already returns only these for the x-storefront header; the filter is a belt-and-braces check.
+  // Also carries the country the server priced this visitor in (`country`, `currency`) and the token that pins it.
+  settings: async () => {
+    const sent = getCountryToken();
+    const s = await request('/api/settings');
+    setCountryToken(s.countryToken, '/api/settings', sent);
+    return s;
+  },
+  // Kesar Mahal sells only the Pantry range: products shipped in days. The server already returns only these for the x-storefront header (in the visitor's currency, minus anything not sold there); the filter is a belt-and-braces check.
   products: async () => (await request('/api/products')).filter(p => p.fulfillmentKind === 'DELIVERY_IN_DAYS'),
+  // Every product in INR plus its price in each enabled country, the same whoever asks (product JSON-LD only; never used
+  // to sell). Fetched once per page load; a failure is retried on the next call.
+  regionalPrices: () => (regional ||= request('/api/products/regional-prices').catch(e => { regional = null; throw e; })),
   // Send ids and quantities only; the server returns every price, GST amount and total.
   quote: (lines, couponCode, customerPhone) => post('/api/cart/quote', { lines, ...(couponCode ? { couponCode, customerPhone } : {}) }),
   validateCoupon: (code, lines, phone) => post('/api/coupons/validate', { code, lines, phone }),

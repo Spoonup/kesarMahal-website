@@ -80,9 +80,12 @@ export function ProductCard({ p, ratio = 'aspect-square' }) {
           </div>
         )}
         <div className="mt-auto flex flex-col gap-3 pt-4">
-          <div className="flex items-baseline justify-between gap-2">
-            <span className="text-[19px] font-medium">{z ? fmt(z.price) : ''}{z?.label && <small className="text-[13px] font-light text-muted"> / {z.label}</small>}</span>
-            <Link to={to} className="font-cinzel text-[10px] uppercase tracking-[.22em] text-goldtext hover:text-maroon">View details</Link>
+          <div>
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="text-[19px] font-medium">{z ? fmt(z.price, p.currency) : ''}{z?.label && <small className="text-[13px] font-light text-muted"> / {z.label}</small>}</span>
+              <Link to={to} className="font-cinzel text-[10px] uppercase tracking-[.22em] text-goldtext hover:text-maroon">View details</Link>
+            </div>
+            {z && <span className="block text-[11.5px] font-light text-muted">{p.currency !== 'INR' ? 'incl. taxes' : 'excl. GST'}</span>}
           </div>
           <button type="button" disabled={!ok} onClick={() => add(p, z)}
             className="min-h-11 border border-maroon bg-maroon font-cinzel text-[12px] uppercase tracking-[.22em] text-ivory hover:bg-[#561020] disabled:cursor-not-allowed disabled:border-[#9C8C80] disabled:bg-[#9C8C80]">{ok ? 'Add to bag' : p.unpriced ? 'Unavailable' : 'Sold out'}</button>
@@ -113,13 +116,15 @@ export const Qty = ({ value, set, big, label }) => (
   </div>
 );
 
-export const Field = ({ label, className, area, error, id, ...p }) => {
+// `prefix`: fixed text before the input that the customer cannot edit (e.g. a phone's country code).
+export const Field = ({ label, className, area, error, id, prefix, ...p }) => {
   const C = area ? 'textarea' : 'input';
+  const input = <C id={id} aria-invalid={error ? true : undefined} aria-describedby={error && id ? `${id}-err` : undefined} className="w-full bg-transparent py-0.5 text-[15px]" {...p} />;
   return (
     <div className="flex flex-col gap-1">
       <label htmlFor={id || undefined} className={cx('flex flex-col gap-0.5 border bg-ivory px-3.5 py-2.5 focus-within:border-maroon focus-within:ring-2 focus-within:ring-maroon', error ? 'border-kesar' : 'border-field', className)}>
         <span className="text-[11px] text-muted">{label}</span>
-        <C id={id} aria-invalid={error ? true : undefined} aria-describedby={error && id ? `${id}-err` : undefined} className="w-full bg-transparent py-0.5 text-[15px]" {...p} />
+        {prefix ? <span className="flex items-baseline gap-1.5"><span className="shrink-0 text-[15px] text-muted">{prefix}</span>{input}</span> : input}
       </label>
       {error && <p id={id ? `${id}-err` : undefined} role="alert" className="text-[13px] text-kesar">{error}</p>}
     </div>

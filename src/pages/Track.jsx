@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, savedOrderIds } from '../api';
-import { statusInfo } from '../data';
+import { statusInfo, fmt, orderCurrency, orderTotal } from '../data';
 import { useStore } from '../store';
 import { Prose } from '../components/ui';
 import usePageMeta from '../usePageMeta';
@@ -28,7 +28,7 @@ export default function Track() {
         <div className="flex flex-col">
           {rows.map(({ id, o }) => (
             <div key={id} className="flex flex-wrap items-baseline justify-between gap-x-5 gap-y-1 border-t border-line py-3.5 text-[14.5px]">
-              <span><span className="font-mono text-[13px] font-medium">{o ? `#${o.orderNumber}` : 'Saved order'}</span>{o && <span className="text-muted"> · {statusInfo(o).label} · {date(o.createdAt)}</span>}</span>
+              <span><span className="font-mono text-[13px] font-medium">{o ? `#${o.orderNumber}` : 'Saved order'}</span>{o && <span className="text-muted"> · {statusInfo(o).label} · {date(o.createdAt)}{orderTotal(o) > 0 ? ` · ${fmt(orderTotal(o), orderCurrency(o))}` : ''}</span>}</span>
               <Link to={`/confirmed/${id}`}>View order</Link>
             </div>
           ))}

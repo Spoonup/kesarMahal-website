@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { api, friendly, getOrderToken, getOrderMeta } from '../api';
-import { fmt, journey, statusInfo } from '../data';
+import { fmt as money, journey, statusInfo, orderCurrency, orderTotal } from '../data';
+import { countryName } from '../countries';
 import { Wordmark } from '../components/Chrome';
 import { useStore } from '../store';
 import { Btn, Eyebrow, H1, Diamond, ErrorBox, Lines, Line, PX, cx } from '../components/ui';
@@ -23,6 +24,10 @@ export default function Confirmed() {
   const { order, status, error } = state;
   const meta = getOrderMeta(id);
   const info = order ? statusInfo(order) : null;
+  // Always in the currency the order was charged in, whatever country the shopper is in now.
+  const cur = orderCurrency(order), foreign = cur !== 'INR';
+  const fmt = n => money(n, cur);
+  const addr = order?.deliveryAddress;
   return (
     <>
       <div className={cx('flex justify-center border-b border-line bg-ivory py-5', PX)}><Wordmark size={24} /></div>
@@ -47,12 +52,13 @@ export default function Confirmed() {
             <div className="w-full max-w-[520px] border border-line bg-ivory p-6 text-left text-[14.5px]">
               <Lines>
                 {order.items.map(i => <Line key={i.id + i.name}><span className="font-light">{i.name} × {i.quantity}</span><span>{fmt(i.baseAmount ?? i.subtotal)}</span></Line>)}
-                <Line><span className="font-light">Subtotal</span><span>{fmt(order.subtotalAmount)}</span></Line>
-                <Line><span className="font-light">GST</span><span>{fmt(order.taxAmount)}</span></Line>
-                {meta && <Line className="text-pine"><span>Coupon</span><span>− {fmt(meta.discount)}</span></Line>}
-                <Line total><span>Total</span><span>{fmt(meta ? meta.payable : order.totalAmount)}</span></Line>
+                <Line><span className="font-light">Subtotal ({foreign ? 'incl. taxes' : 'excl. GST'})</span><span>{fmt(order.subtotalAmount)}</span></Line>
+                {!foreign && <Line><span className="font-light">GST</span><span>{fmt(order.taxAmount)}</span></Line>}
+                {order.shippingFee > 0 && <Line><span className="font-light">Shipping</span><span>{fmt(order.shippingFee)}</span></Line>}
+                {meta && !foreign && <Line className="text-pine"><span>Coupon</span><span>− {fmt(meta.discount)}</span></Line>}
+                <Line total><span>{foreign ? 'Total (incl. taxes)' : 'Total'}</span><span>{fmt(meta && !foreign ? meta.payable : orderTotal(order))}</span></Line>
               </Lines>
-              {order.deliveryAddress && <p className="mt-4 text-[13.5px] font-light text-muted">Delivering to {[order.deliveryAddress.line1, order.deliveryAddress.city, order.deliveryAddress.pincode].filter(Boolean).join(', ')}</p>}
+              {addr && <p className="mt-4 text-[13.5px] font-light text-muted">Delivering to {[addr.line1, addr.line2, addr.city, addr.state, addr.pincode, addr.country && addr.country !== 'IN' ? countryName(addr.country) : ''].filter(Boolean).join(', ')}</p>}
             </div>
             <div className="flex flex-wrap justify-center gap-3.5">{info.ended && <Btn to="/contact">CONTACT US</Btn>}{user && <Btn to="/account" ghost={info.ended}>MY ORDERS</Btn>}<Btn to="/shop" ghost={Boolean(user) || info.ended}>KEEP BROWSING</Btn></div>
           </>

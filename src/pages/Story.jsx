@@ -1,11 +1,12 @@
 import { Photo, Eyebrow, H1, H2, Btn, PX, cx } from '../components/ui';
 import usePageMeta from '../usePageMeta';
 import { pageSchema, breadcrumbSchema } from '../seo';
+import { useStore } from '../store';
 
-const steps = [
+const stepsFor = abroad => [
   ['Source', 'We buy directly from orchard families in Budgam, Kulgam and Shopian, and from saffron growers on the karewas of Pampore. We pay on the day, not at the end of the season.'],
   ['Grade and seal', 'Everything is graded and sealed at our packhouse in Srinagar.'],
-  ['Ship across India', 'From Srinagar to your door, wherever you are in India.'],
+  abroad ? ['Ship to you', 'From Srinagar to your door.'] : ['Ship across India', 'From Srinagar to your door, wherever you are in India.'],
 ];
 const cards = [
   ['The karewas of Pampore', '/assets/story/saffron-pampore.jpg', 'Saffron crocus flowers with red stigmas in a field at Pampore, Kashmir, in early morning light', 'Saffron from the growers of Pampore.'],
@@ -14,6 +15,7 @@ const cards = [
 ];
 
 export default function Story() {
+  const steps = stepsFor(useStore().abroad);
   const desc = 'How Kesar Mahal sources saffron from Pampore and walnuts and almonds from orchard families in Budgam, Kulgam and Shopian, graded and sealed in Srinagar.';
   usePageMeta('Our Story — Direct from Kashmir Orchards | Kesar Mahal', desc, undefined, {
     jsonLd: [

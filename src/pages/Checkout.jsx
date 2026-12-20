@@ -2,9 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useStore, useQuote } from '../store';
 import { api, friendly, rememberOrder } from '../api';
-import { fmt, giftNotes } from '../data';
+import { fmt as money, giftNotes, CURRENCY_NAMES } from '../data';
+import { PRICED_COUNTRIES, otherDestinations, isCountryCode, countryName, dialCode, intlPhone, nationalDigits, normalizePostalCode, postalLabel, stateLabel, STATE_REQUIRED } from '../countries';
 import { Wordmark } from '../components/Chrome';
-import { Totals, payable, hasUnpriced, UNPRICED_MSG } from '../components/Summary';
+import { Totals, payable, hasUnpriced, UNPRICED_MSG, lineAmount, quoteCurrency } from '../components/Summary';
 import { Field, Btn, Label, H2, ErrorBox, PX, cx } from '../components/ui';
 import usePageMeta from '../usePageMeta';
 
@@ -27,11 +28,13 @@ function loadRazorpay() {
 // Resolves with the fields /checkout/complete verifies. A failed attempt is only reported (onFailed): Razorpay lets
 // the customer retry inside the same modal. The modal closing without a successful payment rejects (DISMISSED).
 // onPaid runs inside the success handler, before the promise resolves, so the proof is saved even if the page goes.
+// Amount and currency are the server's: `amountMinor` (paise/cents) in `currency`; an older INR response has only `amount`.
+const minorOf = p => (Number.isInteger(p.amountMinor) && p.amountMinor > 0 ? p.amountMinor : Math.round(p.amount * 100));
 const payWithRazorpay = (prepared, prefill, { onFailed, onPaid }) => new Promise((resolve, reject) => {
   loadRazorpay().then(Razorpay => {
     let paid = false, lastFailure = '';
     const rz = new Razorpay({
-      key: prepared.razorpayKeyId, order_id: prepared.razorpayOrderId, amount: Math.round(prepared.amount * 100), currency: 'INR',
+      key: prepared.razorpayKeyId, order_id: prepared.razorpayOrderId, amount: minorOf(prepared), currency: prepared.currency || 'INR',
       name: 'Kesar Mahal', prefill, theme: { color: '#6B1426' },
       handler: r => {
         paid = true;
@@ -77,25 +80,49 @@ const stripPhonePrefix = raw => {
 };
 const normalizePhone = raw => { const d = stripPhonePrefix(raw); return PHONE_REGEX.test(d) ? d : null; };
 
-const FIELDS = ['name', 'phone', 'email', 'line1', 'city', 'pincode'];
-const validate = f => {
+// `dest` = delivery country: 'IN' for an Indian order; abroad the pricing country (US/GB/CA) or, for Rest of world, the
+// server-detected country ('' only on the fallback picker until chosen). The phone's calling code always follows it
+// (the server refuses a mismatch).
+const FIELDS = ['name', 'phone', 'email', 'dest', 'line1', 'city', 'state', 'pincode'];
+const validate = (f, dest) => {
   const e = {};
   if (f.name.trim().length < 2) e.name = 'Enter your full name (at least 2 letters).';
-  if (!normalizePhone(f.phone)) e.phone = 'Enter a valid 10-digit Indian mobile number.';
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.trim())) e.email = 'Enter a valid email address, like name@example.com.';
   if (f.line1.trim().length < 5) e.line1 = 'Enter your address (at least 5 characters).';
   if (f.city.trim().length < 2) e.city = 'Enter your city.';
-  if (!/^\d{6}$/.test(f.pincode)) e.pincode = 'Enter a 6-digit PIN code.';
+  if (dest === 'IN') {
+    if (!normalizePhone(f.phone)) e.phone = 'Enter a valid 10-digit Indian mobile number.';
+    if (!/^\d{6}$/.test(f.pincode)) e.pincode = 'Enter a 6-digit PIN code.';
+    return e;
+  }
+  if (!dest) {
+    e.dest = 'Choose the country we deliver to.';
+    if (!f.phone.trim()) e.phone = 'Enter your phone number.';
+    if (!f.pincode.trim()) e.pincode = 'Enter your postal code.';
+    return e;
+  }
+  if (!intlPhone(dest, f.phone)) e.phone = `Enter your phone number after the country code +${dialCode(dest)}.`;
+  if (!normalizePostalCode(dest, f.pincode)) e.pincode = `Enter a valid ${postalLabel(dest).toLowerCase()}${dest === 'US' ? ' (12345 or 12345-6789)' : ''}.`;
+  if (STATE_REQUIRED.includes(dest) && f.state.trim().length < 2) e.state = dest === 'US' ? 'Enter your state.' : 'Enter your province.';
   return e;
 };
-const LABELS = { name: 'Full name', phone: 'Mobile', email: 'Email', line1: 'Address', city: 'City', pincode: 'PIN code' };
+const labelsFor = dest => ({ name: 'Full name', phone: dest === 'IN' ? 'Mobile' : 'Phone', email: 'Email', dest: 'Country', line1: 'Address', city: 'City', state: dest === 'IN' ? 'State' : stateLabel(dest).replace(' (optional)', ''), pincode: dest === 'IN' ? 'PIN code' : postalLabel(dest) });
 const UNAVAILABLE = 'Online payment is temporarily unavailable. Please try again in a little while.';
 
 export default function Checkout() {
   usePageMeta('Checkout', undefined, undefined, { noindex: true });
-  const { lines, gifts, user, settings, settingsError, loadSettings, byId, clear } = useStore();
+  const { lines, gifts, user, settings, settingsError, loadSettings, byId, clear, abroad, country, currency } = useStore();
   const nav = useNavigate();
-  const [f, setF] = useState({ name: '', phone: '', email: '', line1: '', landmark: '', city: '', pincode: '' });
+  const [f, setF] = useState({ name: '', phone: '', email: '', line1: '', landmark: '', line2: '', city: '', state: '', pincode: '', dest: '' });
+  // The delivery country is the server's, never picked: US/GB/CA ship to themselves, Rest of world only to the country
+  // the server detected (`settings.detectedCountry`, the one the country token pins; the server refuses any other).
+  // The picker below is only a fallback for a backend that does not send it (never India, never a priced country).
+  const enabled = (settings?.countries || []).map(c => c.code).filter(c => PRICED_COUNTRIES.includes(c));
+  const detected = settings?.detectedCountry;
+  const restOfWorld = isCountryCode(detected) && detected !== 'IN' && !enabled.includes(detected) ? detected : '';
+  const fixedDest = !abroad ? 'IN' : PRICED_COUNTRIES.includes(country) ? country : restOfWorld;
+  const dest = fixedDest || f.dest;
+  const destOptions = fixedDest ? [] : otherDestinations(enabled);
   const [saved, setSaved] = useState([]);
   const [code, setCode] = useState('');
   const [coupon, setCoupon] = useState(null); // validated code applied to the quote
@@ -108,24 +135,32 @@ export default function Checkout() {
   const [confirm, setConfirm] = useState(() => (readPending() ? 'confirming' : ''));
   const lock = useRef(false);
   const finishing = useRef(false);
-  const phone = normalizePhone(f.phone);
-  const { status, quote, error } = useQuote(coupon, phone || undefined);
+  // Indian orders: the 10-digit mobile. Abroad: `+<calling code of the delivery country><number>`.
+  const phone = dest === 'IN' ? normalizePhone(f.phone) : dest ? intlPhone(dest, f.phone) : null;
+  // Coupons are India only; abroad none is ever quoted or sent.
+  const { status, quote, error } = useQuote(abroad ? null : coupon, phone || undefined);
 
   function fillAddress(a, onlyEmpty) {
     setF(s => (onlyEmpty && s.line1 ? s : { ...s, line1: [a.line1, a.line2].filter(Boolean).join(', '), landmark: a.landmark || '', city: a.city || '', pincode: a.pincode || '' }));
   }
 
-  // Logged-in customers: prefill from the account and the default saved address.
+  // Logged-in customers: prefill from the account and, in India, the default saved address (saved addresses are India only).
+  // Waits for settings, so an Indian address is never put into a foreign order.
+  const ready = Boolean(settings);
   useEffect(() => {
-    if (!user) return;
-    setF(s => ({ ...s, name: s.name || user.username || '', phone: s.phone || normalizePhone(user.phone) || '', email: s.email || user.email || '' }));
+    if (!user || !ready) return;
+    const own = abroad
+      ? (fixedDest && String(user.phone || '').startsWith(`+${dialCode(fixedDest)}`) ? user.phone : '')
+      : normalizePhone(user.phone) || '';
+    setF(s => ({ ...s, name: s.name || user.username || '', phone: s.phone || own, email: s.email || user.email || '' }));
+    if (abroad) { setSaved([]); return; }
     api.addresses().then(rows => {
       setSaved(rows);
       const d = rows.find(a => a.isDefault) || rows[0];
       if (d) fillAddress(d, true);
     }).catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user]);
+  }, [user, ready, abroad]);
 
   async function finish(p) {
     if (!p || finishing.current) return;
@@ -191,12 +226,15 @@ export default function Checkout() {
   if (!lines.length) return <Navigate to="/bag" replace />;
 
   const set = k => e => setF(s => ({ ...s, [k]: e.target.value }));
-  const errors = tried ? validate(f) : {};
+  const errors = tried ? validate(f, dest) : {};
   const errList = FIELDS.filter(k => errors[k]);
+  const LABELS = labelsFor(dest);
   // This storefront's own Razorpay account (settings.razorpayEnabled + razorpayKeyId). counterPaymentEnabled and cashfreeEnabled are false here and are never offered.
   const online = Boolean(settings && !settingsError && settings.razorpayEnabled && settings.razorpayKeyId);
   const total = quote ? payable(quote) : 0;
   const blocked = hasUnpriced(quote);
+  const cur = quote ? quoteCurrency(quote) : currency;
+  const fmt = n => money(n, cur);
 
   const applyCoupon = async () => {
     const c = code.trim();
@@ -212,23 +250,28 @@ export default function Checkout() {
   const submit = async e => {
     e.preventDefault();
     if (lock.current || !quote || blocked || !online) return;
-    const bad = FIELDS.filter(k => validate(f)[k]);
+    const bad = FIELDS.filter(k => validate(f, dest)[k]);
     if (bad.length) { setTried(true); document.getElementById(`co-${bad[0]}`)?.focus(); return; }
     lock.current = true; setBusy(true); setErr('');
     let checkoutId = '';
     try {
-      const expected = total;
+      const expected = total, expectedCur = cur;
+      const deliveryAddress = dest === 'IN'
+        ? { line1: f.line1.trim(), landmark: f.landmark.trim(), city: f.city.trim(), pincode: f.pincode }
+        : { line1: f.line1.trim(), line2: f.line2.trim(), city: f.city.trim(), state: f.state.trim(), pincode: normalizePostalCode(dest, f.pincode), country: dest };
       const prepared = await api.prepare({
         customerName: f.name.trim(), customerPhone: phone, customerEmail: f.email.trim(),
         lines: lines.map(l => ({ id: l.productId, sizeId: l.sizeId, quantity: l.qty })),
         paymentMethod: 'online',
         ...(giftNotes(lines, gifts) ? { notes: giftNotes(lines, gifts) } : {}),
-        ...(coupon ? { couponCode: coupon } : {}),
-        deliveryAddress: { line1: f.line1.trim(), landmark: f.landmark.trim(), city: f.city.trim(), pincode: f.pincode }
+        ...(coupon && !abroad ? { couponCode: coupon } : {}),
+        deliveryAddress
       });
       checkoutId = prepared.checkoutId;
-      // The amount the server will charge must equal the total we showed. If not, stop before any payment.
-      if (Math.abs(prepared.amount - expected) > 0.005) throw Object.assign(new Error(`The total changed to ${fmt(prepared.amount)}. Please review your bag and try again.`), { code: 'TOTAL_CHANGED' });
+      // The amount and currency the server will charge must equal what we showed. If not, stop before any payment.
+      const charged = prepared.currency || 'INR';
+      if (charged !== expectedCur || Math.abs(prepared.amount - expected) > 0.005) throw Object.assign(new Error(`The total changed to ${money(prepared.amount, charged)}. Please review your bag and try again.`), { code: 'TOTAL_CHANGED' });
+      if (!prepared.razorpayOrderId) throw Object.assign(new Error(UNAVAILABLE), { code: 'ONLINE_PAYMENT_UNAVAILABLE' });
       const remember = proof => writePending({ checkoutId, checkoutToken: prepared.checkoutToken, ...proof, at: new Date().toISOString() });
       const proof = await payWithRazorpay(prepared, { name: f.name, contact: phone, email: f.email }, { onFailed: setErr, onPaid: remember });
       // From here the customer has paid: never abandon this checkout, and never show Pay again.
@@ -247,7 +290,7 @@ export default function Checkout() {
 
   const payBox = settingsError ? <ErrorBox retry={loadSettings}>{UNAVAILABLE} {settingsError}</ErrorBox>
     : !settings ? 'Loading…'
-    : online ? <><b className="font-medium">Pay online</b><br /><span className="font-light">UPI, card or netbanking via Razorpay.</span></>
+    : online ? <><b className="font-medium">Pay online</b><br /><span className="font-light">{cur === 'INR' ? 'UPI, card or netbanking via Razorpay.' : `Card payment via Razorpay, charged in ${CURRENCY_NAMES[cur] || cur}.`}</span></>
     : <span className="text-kesar">{UNAVAILABLE}</span>;
   const payDisabled = busy || !quote || blocked || !online;
   const payLabel = busy ? 'PLACING ORDER…' : online ? `PAY ${fmt(total)}` : 'PAYMENT UNAVAILABLE';
@@ -268,9 +311,12 @@ export default function Checkout() {
           <Sec title="I · Contact" right={!user && <span className="text-[13.5px]">Have an account? <Link to="/signin?next=/checkout" className="border-b border-maroon text-maroon">Sign in</Link></span>}>
             <Field id="co-name" error={errors.name} label="Full name" required minLength={2} maxLength={60} autoComplete="name" value={f.name} onChange={set('name')} />
             <div className="grid gap-3 sm:grid-cols-2">
-              <Field id="co-phone" error={errors.phone} label="Mobile (10 digits)" required inputMode="numeric" autoComplete="tel-national" maxLength={16} title="10-digit Indian mobile number" value={f.phone} onChange={e => setF(s => ({ ...s, phone: stripPhonePrefix(e.target.value.replace(/\D/g, '').slice(0, 12)) }))} placeholder="98765 43210" />
+              {dest === 'IN'
+                ? <Field id="co-phone" error={errors.phone} label="Mobile (10 digits)" required inputMode="numeric" autoComplete="tel-national" maxLength={16} title="10-digit Indian mobile number" value={f.phone} onChange={e => setF(s => ({ ...s, phone: stripPhonePrefix(e.target.value.replace(/\D/g, '').slice(0, 12)) }))} placeholder="98765 43210" />
+                : <Field id="co-phone" error={errors.phone} label={dest ? `Phone (${countryName(dest)})` : 'Phone'} prefix={dest ? `+${dialCode(dest)}` : '+'} required type="tel" inputMode="tel" autoComplete="tel-national" maxLength={20} title={dest ? `Phone number in ${countryName(dest)}, after +${dialCode(dest)}` : 'Choose the delivery country first'} value={f.phone} onChange={e => setF(s => ({ ...s, phone: e.target.value.replace(/[^\d\s().+-]/g, '').slice(0, 20) }))} onBlur={() => dest && setF(s => ({ ...s, phone: nationalDigits(dest, s.phone) }))} />}
               <Field id="co-email" error={errors.email} label="Email" type="email" required autoComplete="email" value={f.email} onChange={set('email')} />
             </div>
+            {abroad && <p className="text-[13px] font-light text-muted">{dest ? `Your phone number must be a ${countryName(dest)} number (+${dialCode(dest)}), the country we deliver to.` : 'Your phone number must be from the country we deliver to.'}</p>}
           </Sec>
           <Sec title="II · Deliver to">
             {saved.length > 1 && (
@@ -278,13 +324,37 @@ export default function Checkout() {
                 {saved.map(a => <button type="button" key={a.id} onClick={() => fillAddress(a)} className="rounded-full border border-maroon px-4 py-2 text-[13px] text-maroon">{a.label}</button>)}
               </div>
             )}
+            {abroad && (fixedDest ? (
+              <div className="border border-field bg-ivory px-3.5 py-2.5"><span className="block text-[11px] text-muted">Country</span><span className="text-[15px]">{countryName(fixedDest)}</span></div>
+            ) : (
+              <div className="flex flex-col gap-1">
+                <label htmlFor="co-dest" className={cx('flex flex-col gap-0.5 border bg-ivory px-3.5 py-2.5 focus-within:border-maroon focus-within:ring-2 focus-within:ring-maroon', errors.dest ? 'border-kesar' : 'border-field')}>
+                  <span className="text-[11px] text-muted">Country</span>
+                  <select id="co-dest" required autoComplete="country" aria-invalid={errors.dest ? true : undefined} aria-describedby={errors.dest ? 'co-dest-err' : undefined} value={f.dest} onChange={e => setF(s => ({ ...s, dest: e.target.value }))} className="w-full bg-transparent py-0.5 text-[15px]">
+                    <option value="">Choose a country</option>
+                    {destOptions.map(c => <option key={c.code} value={c.code}>{c.name}</option>)}
+                  </select>
+                </label>
+                {errors.dest && <p id="co-dest-err" role="alert" className="text-[13px] text-kesar">{errors.dest}</p>}
+              </div>
+            ))}
             <Field id="co-line1" error={errors.line1} label="Address" required minLength={5} maxLength={120} autoComplete="address-line1" value={f.line1} onChange={set('line1')} />
-            <Field id="co-landmark" label="Landmark (optional)" maxLength={80} autoComplete="address-line2" value={f.landmark} onChange={set('landmark')} />
-            <div className="grid gap-3 sm:grid-cols-2">
-              <Field id="co-city" error={errors.city} label="City" required minLength={2} autoComplete="address-level2" value={f.city} onChange={set('city')} />
-              <Field id="co-pincode" error={errors.pincode} label="PIN code" required inputMode="numeric" autoComplete="postal-code" pattern="[0-9]{6}" maxLength={6} title="6-digit pincode" value={f.pincode} onChange={e => setF(s => ({ ...s, pincode: e.target.value.replace(/\D/g, '') }))} />
-            </div>
-            <p className="text-[13px] font-light text-muted">We ship the pantry range anywhere in India.</p>
+            {dest === 'IN'
+              ? <Field id="co-landmark" label="Landmark (optional)" maxLength={80} autoComplete="address-line2" value={f.landmark} onChange={set('landmark')} />
+              : <Field id="co-line2" label="Apartment, suite, unit (optional)" maxLength={120} autoComplete="address-line2" value={f.line2} onChange={set('line2')} />}
+            {dest === 'IN' ? (
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Field id="co-city" error={errors.city} label="City" required minLength={2} autoComplete="address-level2" value={f.city} onChange={set('city')} />
+                <Field id="co-pincode" error={errors.pincode} label="PIN code" required inputMode="numeric" autoComplete="postal-code" pattern="[0-9]{6}" maxLength={6} title="6-digit pincode" value={f.pincode} onChange={e => setF(s => ({ ...s, pincode: e.target.value.replace(/\D/g, '') }))} />
+              </div>
+            ) : (
+              <div className="grid gap-3 sm:grid-cols-3">
+                <Field id="co-city" error={errors.city} label="City" required minLength={2} maxLength={60} autoComplete="address-level2" value={f.city} onChange={set('city')} />
+                <Field id="co-state" error={errors.state} label={stateLabel(dest)} required={STATE_REQUIRED.includes(dest)} maxLength={60} autoComplete="address-level1" value={f.state} onChange={set('state')} />
+                <Field id="co-pincode" error={errors.pincode} label={postalLabel(dest)} required autoComplete="postal-code" maxLength={12} value={f.pincode} onChange={e => setF(s => ({ ...s, pincode: e.target.value.toUpperCase().slice(0, 12) }))} />
+              </div>
+            )}
+            <p className="text-[13px] font-light text-muted">{!abroad ? 'We ship the pantry range anywhere in India.' : fixedDest ? `These prices are for delivery within ${countryName(fixedDest)}.` : 'These prices are for delivery outside India. Choose the country we deliver to.'}</p>
           </Sec>
           <Sec title="III · Payment">
             <div className="border border-maroon bg-ivory p-4 text-[14.5px]">{payBox}</div>
@@ -296,23 +366,23 @@ export default function Checkout() {
           {quote && (
             <div className="flex flex-col gap-2">
               {quote.lines.map((l, i) => (
-                <div key={i} className="flex justify-between gap-3"><span className="font-light">{byId(l.productId)?.name || l.name}{l.sizeLabel ? `, ${l.sizeLabel}` : ''}{l.quantity > 1 ? ` × ${l.quantity}` : ''}</span><span>{fmt(l.baseAmount)}</span></div>
+                <div key={i} className="flex justify-between gap-3"><span className="font-light">{byId(l.productId)?.name || l.name}{l.sizeLabel ? `, ${l.sizeLabel}` : ''}{l.quantity > 1 ? ` × ${l.quantity}` : ''}</span><span>{fmt(lineAmount(l))}</span></div>
               ))}
             </div>
           )}
-          <div>
+          {!abroad && <div>
             <div className="flex border border-field focus-within:border-maroon focus-within:ring-2 focus-within:ring-maroon">
               <input aria-label="Coupon code" value={code} onChange={e => setCode(e.target.value.toUpperCase())} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); applyCoupon(); } }} placeholder="Coupon code" className="w-full bg-transparent px-3.5 py-2.5 text-[15px]" disabled={Boolean(coupon)} />
               {coupon ? <button type="button" className="px-4 text-[13px] text-maroon" onClick={() => { setCoupon(null); setCode(''); }}>REMOVE</button> : <button type="button" className="px-4 text-[13px] text-maroon" onClick={applyCoupon}>APPLY</button>}
             </div>
             {couponMsg && <p role="alert" className="mt-1.5 text-[13px] text-kesar">{couponMsg}</p>}
             {quote?.coupon && !quote.coupon.valid && <p role="alert" className="mt-1.5 text-[13px] text-kesar">{quote.coupon.message || friendly({ code: quote.coupon.reason })}</p>}
-          </div>
+          </div>}
           {quote ? <Totals quote={quote} /> : <span className="font-light text-muted">{status === 'loading' ? 'Pricing your order…' : 'Totals unavailable.'}</span>}
           {blocked && <ErrorBox>{UNPRICED_MSG} <Link to="/bag" className="underline">Back to bag</Link></ErrorBox>}
           {err && <ErrorBox>{err}</ErrorBox>}
           <Btn disabled={payDisabled} aria-busy={busy}>{payLabel}</Btn>
-          {quote && <span className="text-center text-[13.5px] text-muted">Total includes GST of {fmt(quote.totals.taxTotal)}.</span>}
+          {quote && <span className="text-center text-[13.5px] text-muted">{cur === 'INR' ? `Total includes GST of ${fmt(quote.totals.taxTotal)}.` : 'Prices incl. taxes; no extra tax is added at checkout.'}</span>}
         </aside>
       </div>
       <div className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-4 border-t border-line bg-ivory px-5 py-3 lg:hidden">
