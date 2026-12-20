@@ -55,6 +55,54 @@ function checkHtml(file, html, { expectNoindex = false } = {}) {
   return titleMatch[1].trim();
 }
 
+// Product / ProductGroup markup (schema.org + Google merchant listings): every Offer is an Offer (never AggregateOffer),
+// carries an ISO 4217 currency, a numeric price above 0 (only the India Offer of an unpriced product may lack one, and is
+// then OutOfStock), schema.org availability/condition URLs, the product URL and its country; one Offer per country, India
+// always present; shipping goes to that country in that currency.
+function checkProductOffers(file, html) {
+  const blocks = [...html.matchAll(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)].map(m => JSON.parse(m[1]));
+  const product = blocks.find(b => b['@type'] === 'Product' || b['@type'] === 'ProductGroup');
+  assert(product, `${file}: missing Product/ProductGroup JSON-LD`);
+  const items = product['@type'] === 'ProductGroup' ? product.hasVariant : [product];
+  assert(Array.isArray(items) && items.length > 0, `${file}: ProductGroup without variants`);
+  const url = `https://kesarmahal.com/${file.replace(/\.html$/, '')}`;
+  let count = 0;
+  for (const item of items) {
+    if (item.offers === undefined) continue;
+    assert(Array.isArray(item.offers), `${file}: offers must be an array of Offer`);
+    const countries = item.offers.map(o => o.eligibleRegion?.name);
+    assert(countries.includes('IN'), `${file}: no India (INR) Offer`);
+    assert.equal(new Set(countries).size, countries.length, `${file}: more than one Offer for a country`);
+    for (const o of item.offers) {
+      count++;
+      assert.equal(o['@type'], 'Offer', `${file}: ${o['@type']} is not an Offer`);
+      assert.equal(o.url, url, `${file}: Offer url ${o.url}`);
+      assert.match(o.priceCurrency, /^[A-Z]{3}$/, `${file}: priceCurrency ${o.priceCurrency}`);
+      assert.deepEqual(Object.keys(o.eligibleRegion).sort(), ['@type', 'name'], `${file}: eligibleRegion shape`);
+      assert.equal(o.eligibleRegion['@type'], 'Country');
+      assert.match(o.eligibleRegion.name, /^[A-Z]{2}$/, `${file}: eligibleRegion ${o.eligibleRegion.name}`);
+      if (o.eligibleRegion.name === 'IN') assert.equal(o.priceCurrency, 'INR', `${file}: the India Offer must be INR`);
+      if (o.price === undefined) {
+        assert.equal(o.eligibleRegion.name, 'IN', `${file}: a foreign Offer without a price`);
+        assert.equal(o.availability, 'https://schema.org/OutOfStock', `${file}: an unpriced Offer must be OutOfStock`);
+      } else {
+        assert(typeof o.price === 'number' && Number.isFinite(o.price) && o.price > 0, `${file}: price ${o.price}`);
+      }
+      assert(['https://schema.org/InStock', 'https://schema.org/OutOfStock'].includes(o.availability), `${file}: availability ${o.availability}`);
+      assert.equal(o.itemCondition, 'https://schema.org/NewCondition', `${file}: itemCondition`);
+      if (o.shippingDetails) {
+        const s = o.shippingDetails;
+        assert.equal(s['@type'], 'OfferShippingDetails', `${file}: shippingDetails type`);
+        assert.deepEqual(s.shippingDestination, { '@type': 'DefinedRegion', addressCountry: o.eligibleRegion.name }, `${file}: shippingDestination`);
+        assert.equal(s.shippingRate['@type'], 'MonetaryAmount');
+        assert.equal(s.shippingRate.currency, o.priceCurrency, `${file}: shipping currency`);
+        assert(typeof s.shippingRate.value === 'number' && s.shippingRate.value >= 0, `${file}: shipping value ${s.shippingRate.value}`);
+      }
+    }
+  }
+  return count;
+}
+
 async function main() {
   for (const f of [...STATIC_HTML, '404.html', 'robots.txt', 'sitemap.xml', 'llms.txt']) {
     await mustExist(f);
@@ -74,14 +122,19 @@ async function main() {
     seenTitles.set(title, f);
   }
 
+  let offers = 0;
+  const currencies = new Set();
   for (const f of productFiles) {
     const rel = `product/${f}`;
     const html = await readFile(join(DIST, rel), 'utf8');
     const title = checkHtml(rel, html);
     assert(!seenTitles.has(title), `Duplicate <title> "${title}" in ${rel} and ${seenTitles.get(title)}`);
     seenTitles.set(title, rel);
+    offers += checkProductOffers(rel, html);
+    for (const m of html.matchAll(/"priceCurrency":"([A-Z]{3})"/g)) currencies.add(m[1]);
   }
   console.log(`✓ All ${STATIC_HTML.length + productFiles.length} indexable HTML pages have unique titles, descriptions, canonicals, valid JSON-LD, and <h1>`);
+  console.log(`✓ ${offers} product Offers valid (one per country, ISO currency, numeric price, eligibleRegion, shipping); currencies: ${[...currencies].join(', ') || 'none (prices omitted this build)'}`);
 
   const html404 = await readFile(join(DIST, '404.html'), 'utf8');
   checkHtml('404.html', html404, { expectNoindex: true });
@@ -92,6 +145,9 @@ async function main() {
   assert(sitemap.includes('https://kesarmahal.com/shop'), 'sitemap.xml missing /shop');
   assert(sitemap.includes('https://kesarmahal.com/gifting'), 'sitemap.xml missing /gifting');
   assert(/https:\/\/kesarmahal\.com\/product\/[^<]+/.test(sitemap), 'sitemap.xml missing /product/... URLs');
+  for (const f of productFiles) {
+    assert(sitemap.includes(`<loc>https://kesarmahal.com/product/${f.replace(/\.html$/, '')}</loc>`), `sitemap.xml missing product/${f}`);
+  }
   for (const forbidden of ['/track', '/bag', '/checkout', '/account', '/signin', '/confirmed']) {
     assert(!sitemap.includes(`https://kesarmahal.com${forbidden}`), `sitemap.xml must not contain ${forbidden}`);
   }

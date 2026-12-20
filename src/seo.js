@@ -4,11 +4,74 @@ export const DEFAULT_TITLE = 'Kesar Mahal | Kashmiri Saffron, Dry Fruits & Kahwa
 export const DEFAULT_DESC = 'Shop authentic Kashmiri saffron (kesar), Mamra almonds, walnut kernels, Acacia honey, kahwa and luxury dry-fruit gift boxes. Shipped across India.';
 export const DEFAULT_IMAGE = `${SITE_URL}/assets/km-logo.jpg`;
 
-const shippingDetails = {
-  '@type': 'OfferShippingDetails',
-  shippingDestination: { '@type': 'DefinedRegion', addressCountry: 'IN' },
-  shippingRate: { '@type': 'MonetaryAmount', value: 0, currency: 'INR' }
-};
+// The pricing countries that get an Offer, as GET /api/products/regional-prices lists them: {code, currency, shipping}.
+// India (INR, no delivery fee) is the primary market and the only region when that endpoint is unavailable.
+export const INDIA = { code: 'IN', currency: 'INR', shipping: { fee: 0, freeFrom: null } };
+const ISO_COUNTRY = /^[A-Z]{2}$/;
+const ISO_CURRENCY = /^[A-Z]{3}$/;
+
+// India first, then each enabled country with its own prices (US/GB/CA). Rest of world (OTHER) gets no Offer: Google
+// supports neither eligibleRegion nor ineligibleRegion, so a USD "everywhere else" Offer would read as a second USD price
+// beside the US one, and OTHER has no shipping rate and only ships to the shopper's own detected country.
+export function offerRegions(countries) {
+  const list = (Array.isArray(countries) ? countries : [])
+    .filter(c => c && c.code !== 'IN' && ISO_COUNTRY.test(c.code) && ISO_CURRENCY.test(c.currency))
+    .map(({ code, currency, shipping }) => ({ code, currency, shipping: shipping || null }));
+  return [INDIA, ...list];
+}
+
+// One unit shipped to the region: the flat fee, or 0 once the price reaches the free-delivery threshold (the server's
+// quote rule). No rule = no shippingDetails.
+function shippingFor(region, price) {
+  const rule = region.shipping;
+  if (!rule || !Number.isFinite(Number(rule.fee))) return null;
+  let value = Number(rule.fee);
+  if (value > 0 && rule.freeFrom != null) {
+    if (price == null) return null;
+    if (Math.round(price * 100) >= Math.round(Number(rule.freeFrom) * 100)) value = 0;
+  }
+  return {
+    '@type': 'OfferShippingDetails',
+    shippingDestination: { '@type': 'DefinedRegion', addressCountry: region.code },
+    shippingRate: { '@type': 'MonetaryAmount', value, currency: region.currency }
+  };
+}
+
+// The INR price comes from the product itself; any other currency from `product.regional` (adaptRegional). A foreign
+// region where this size is not sold gets no Offer; India always gets one (out of stock and unpriced when it has no price).
+function offersFor(product, size, regions, url, availability) {
+  return regions.flatMap(region => {
+    const india = region.currency === 'INR';
+    const price = india ? size?.price : product.regional?.[region.currency]?.[size?.id ?? ''];
+    if (!india && price == null) return [];
+    const shippingDetails = shippingFor(region, price);
+    return [{
+      '@type': 'Offer',
+      url,
+      priceCurrency: region.currency,
+      ...(price != null ? {
+        price,
+        priceSpecification: {
+          '@type': 'UnitPriceSpecification',
+          price,
+          priceCurrency: region.currency,
+          valueAddedTaxIncluded: !india
+        }
+      } : {}),
+      description: india ? 'Price excludes GST; GST is added at checkout.' : 'Price includes taxes.',
+      availability: price != null ? availability : 'https://schema.org/OutOfStock',
+      itemCondition: 'https://schema.org/NewCondition',
+      eligibleRegion: { '@type': 'Country', name: region.code },
+      ...(shippingDetails ? { shippingDetails } : {})
+    }];
+  });
+}
+
+// JSON-LD without any Offer (a price in the wrong currency is worse than none).
+export function withoutOffers(schema) {
+  const { offers: _offers, ...rest } = schema;
+  return rest.hasVariant ? { ...rest, hasVariant: rest.hasVariant.map(({ offers: _o, ...v }) => v) } : rest;
+}
 
 export function orgSchema() {
   return {
@@ -81,7 +144,9 @@ export function productTitle(product) {
   return `${product.name} | Kesar Mahal`;
 }
 
-export function productSchema(product) {
+// `product` must be priced in INR (a foreign-priced catalogue product gets withoutOffers instead); `regions` from
+// offerRegions. Every product page carries the same Offers wherever it is crawled from: one per region, in its currency.
+export function productSchema(product, regions = [INDIA]) {
   const url = `${SITE_URL}/product/${product.id}`;
   const image = product.img || DEFAULT_IMAGE;
   const description = product.desc || `${product.name} from Kesar Mahal, shipped across India.`;
@@ -104,20 +169,11 @@ export function productSchema(product) {
         name: `${product.name} (${s.label})`,
         size: s.label,
         image,
-        offers: {
-          '@type': 'Offer',
-          url,
-          priceCurrency: 'INR',
-          price: s.price,
-          availability,
-          itemCondition: 'https://schema.org/NewCondition',
-          shippingDetails
-        }
+        offers: offersFor(product, s, regions, url, availability)
       }))
     };
   }
 
-  const single = product.sizes?.[0];
   return {
     '@context': 'https://schema.org',
     '@type': 'Product',
@@ -126,15 +182,7 @@ export function productSchema(product) {
     description,
     image,
     brand,
-    offers: {
-      '@type': 'Offer',
-      url,
-      priceCurrency: 'INR',
-      ...(single ? { price: single.price } : {}),
-      availability: single ? availability : 'https://schema.org/OutOfStock',
-      itemCondition: 'https://schema.org/NewCondition',
-      shippingDetails
-    }
+    offers: offersFor(product, product.sizes?.[0], regions, url, availability)
   };
 }
 
@@ -201,8 +249,8 @@ export function articleSchema({ headline, description, path }) {
 }
 
 export const FAQ_ITEMS = [
-  ['Where do you deliver?', 'Anywhere in India, for Pantry products.'],
-  ['Is shipping free?', 'We do not charge a delivery fee right now. Prices on the site are before GST; GST is added at checkout and shown in your total.'],
+  ['Where do you deliver?', 'Anywhere in India, for Pantry products, and internationally where enabled.'],
+  ['Is shipping free?', 'Within India, we do not charge a delivery fee right now; INR prices exclude GST, which is added at checkout and shown in your total. Outside India, prices include taxes and any delivery fee is shown in your bag.'],
   ['How can I pay?', 'Online through Razorpay when it is switched on for the shop. Otherwise you pay on delivery, and checkout will say so.'],
   ['Where is my order?', 'Orders placed on this device are listed under Track order; signed-in customers can also see them in Account. On another device, contact us with your order number.'],
   ['How should I store saffron and dry fruits?', 'Keep saffron in its sealed tin or an airtight jar away from light, heat and damp, and store dry fruits in an airtight container in a cool, dry place. See the storage guide for details.'],
