@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
-import { fmt, grades } from '../data';
+import { fmt, grades, CURRENCY_NAMES, shipsTo, adaptRegional } from '../data';
 import { useStore, MAX_QTY } from '../store';
+import { api } from '../api';
 import { Photo, Badge, ProductCard, Skeleton, ErrorBox, Btn, Label, H1, H2, PX, cx } from '../components/ui';
 import NotFound from './NotFound';
 import usePageMeta from '../usePageMeta';
-import { productSchema, breadcrumbSchema, productTitle } from '../seo';
+import { productSchema, breadcrumbSchema, productTitle, offerRegions, withoutOffers } from '../seo';
 
 const Fold = ({ title, children }) => (
   <details className="group border-b border-line text-[14.5px]">
@@ -16,20 +17,32 @@ const Fold = ({ title, children }) => (
 
 export default function Product() {
   const { id } = useParams();
-  const { catalogue, loadCatalogue, byId, add } = useStore();
+  const { catalogue, loadCatalogue, byId, add, country } = useStore();
   const [size, setSize] = useState(0);
   const [qty, setQty] = useState(1);
   useEffect(() => { setSize(0); setQty(1); }, [id]);
+  // The JSON-LD Offers come from the location-independent regional prices, so a crawler sees the same markup as the
+  // static page wherever it runs. Until (or unless) they load: INR-priced = the India Offer, foreign-priced = no Offer.
+  const [regional, setRegional] = useState(null);
+  useEffect(() => {
+    let live = true;
+    api.regionalPrices().then(r => { if (live) setRegional(r); }).catch(() => {});
+    return () => { live = false; };
+  }, []);
   const found = catalogue.status === 'ready' ? byId(id) : null;
   const notFound = catalogue.status === 'ready' && !found;
+  const regionalRow = found && Array.isArray(regional?.products) ? regional.products.find(x => x.id === found.id) : null;
+  const schema = !found ? null
+    : regionalRow ? productSchema(adaptRegional(regionalRow), offerRegions(regional.countries))
+      : found.currency === 'INR' ? productSchema(found) : withoutOffers(productSchema(found));
   usePageMeta(
     found ? productTitle(found) : notFound ? 'Product not found' : 'Product',
-    found ? (found.desc || `${found.name} from Kesar Mahal, shipped across India.`).slice(0, 200) : undefined,
+    found ? (found.desc || `${found.name} from Kesar Mahal (${found.currency !== 'INR' ? 'incl. taxes' : 'excl. GST'}), shipped ${shipsTo(country)}.`).slice(0, 200) : undefined,
     found?.img || undefined,
     found ? {
       ogType: 'product',
       jsonLd: [
-        productSchema(found),
+        schema,
         breadcrumbSchema([
           { name: 'Home', path: '/' },
           { name: 'Shop', path: '/shop' },
@@ -47,6 +60,7 @@ export default function Product() {
   const ok = p.available && Boolean(s);
   // Both backend categories "Kesar" and "Saffron" sit on the Kesar shelf (see shelfOf).
   const isSaffron = p.room === 'Kesar';
+  const foreign = p.currency !== 'INR';
   const more = catalogue.products.filter(x => x.id !== p.id && x.category === p.category).slice(0, 4);
   return (
     <>
@@ -65,12 +79,12 @@ export default function Product() {
           <div className="flex flex-wrap items-center gap-2.5"><Badge color={p.color}>{p.category}</Badge>{!p.available && <span className="text-[12.5px] font-medium text-kesar">{p.unpriced ? 'Currently unavailable' : 'Sold out'}</span>}</div>
           <H1 className="text-[clamp(44px,5vw,58px)]">{p.name}</H1>
           {p.desc && <p className="border-l border-gold pl-4 font-display text-[22px] italic leading-[1.35] text-ink/80">{p.desc}</p>}
-          <div className="text-[13px] text-muted">Price excludes GST; GST is added at checkout.</div>
+          <div className="text-[13px] text-muted">{foreign ? `Price in ${CURRENCY_NAMES[p.currency] || p.currency}, incl. taxes. Any delivery fee is shown in your bag.` : 'Price excludes GST; GST is added at checkout.'}</div>
           {p.sized && p.sizes.length > 0 && (
             <fieldset className="flex flex-col gap-2.5">
               <legend className="mb-2.5 font-cinzel text-[11px] uppercase tracking-[.28em] text-goldtext">Pack size</legend>
               <div className="flex flex-wrap gap-2.5">{p.sizes.map((z, i) => (
-                <button key={z.id} type="button" aria-pressed={i === size} onClick={() => setSize(i)} className={cx('flex min-w-[110px] flex-col items-start gap-0.5 border border-maroon px-5 py-3 text-sm', i === size ? 'bg-maroon text-ivory' : 'text-maroon')}><b className="font-medium">{z.label}</b><span className="text-xs opacity-80">{fmt(z.price)}</span></button>
+                <button key={z.id} type="button" aria-pressed={i === size} onClick={() => setSize(i)} className={cx('flex min-w-[110px] flex-col items-start gap-0.5 border border-maroon px-5 py-3 text-sm', i === size ? 'bg-maroon text-ivory' : 'text-maroon')}><b className="font-medium">{z.label}</b><span className="text-xs opacity-80">{fmt(z.price, p.currency)}</span></button>
               ))}</div>
             </fieldset>
           )}
@@ -78,12 +92,12 @@ export default function Product() {
             <div className="inline-flex items-center border border-maroon">
               <button type="button" aria-label={`Less ${p.name}`} className="h-[52px] w-11 text-xl text-maroon" onClick={() => setQty(q => Math.max(1, q - 1))}>−</button><span className="w-8 text-center font-medium" aria-live="polite">{qty}</span><button type="button" aria-label={`More ${p.name}`} className="h-[52px] w-11 text-xl text-maroon" onClick={() => setQty(q => Math.min(MAX_QTY, q + 1))}>+</button>
             </div>
-            <Btn className="flex-1" disabled={!ok} onClick={() => add(p, s, qty)}>{ok ? `ADD TO BAG · ${fmt(s.price * qty)}` : p.unpriced ? 'UNAVAILABLE' : 'SOLD OUT'}</Btn>
+            <Btn className="flex-1" disabled={!ok} onClick={() => add(p, s, qty)}>{ok ? `ADD TO BAG · ${fmt(s.price * qty, p.currency)}` : p.unpriced ? 'UNAVAILABLE' : 'SOLD OUT'}</Btn>
           </div>
           <div className="border-t border-line">
             <Fold title="How to use">{isSaffron ? 'Steep 3–4 threads in warm milk or water for ten minutes before adding to kahwa, phirni or biryani.' : 'Eat as is, or use in cooking, baking and gifting. Pairs well with kahwa.'}</Fold>
             <Fold title="Storage">Keep sealed in a cool, dry place away from sunlight.</Fold>
-            <Fold title="Shipping">Ships anywhere in India, usually within a few days. Delivery timing is confirmed at checkout.</Fold>
+            <Fold title="Shipping">{foreign ? `Ships ${shipsTo(country)}. Any delivery fee and the total are shown in your bag before you pay.` : 'Ships anywhere in India, usually within a few days. Delivery timing is confirmed at checkout.'}</Fold>
           </div>
         </div>
       </div>

@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState, useCallback } from 'react';
-import { api, getUserToken, setUserToken } from './api';
+import { api, getUserToken, setUserToken, getCountryToken } from './api';
 import { adapt, sortShelf, lineKey, bagKey } from './data';
 
 const Ctx = createContext();
@@ -28,19 +28,36 @@ export function StoreProvider({ children }) {
 
   const say = msg => { setToast(msg); setTimeout(() => setToast(''), 2200); };
 
-  const loadCatalogue = useCallback(() => {
-    setCatalogue(c => ({ ...c, status: 'loading', error: '' }));
-    api.products()
+  // `quiet` keeps the current shelf on screen while it is re-priced (a country change), instead of the skeleton.
+  const loadCatalogue = useCallback((quiet = false) => {
+    if (quiet !== true) setCatalogue(c => ({ ...c, status: 'loading', error: '' })); // retry buttons pass a click event
+    return api.products()
       .then(rows => setCatalogue({ status: 'ready', products: sortShelf(rows.map(adapt)), error: '' }))
       .catch(e => setCatalogue({ status: 'error', products: [], error: e.message }));
   }, []);
   // `settings` stays null on failure (never {}), so checkout cannot mistake "could not load" for "online payment off".
   const [settingsError, setSettingsError] = useState('');
-  const loadSettings = useCallback(() => {
-    setSettings(null); setSettingsError('');
-    api.settings().then(setSettings).catch(e => setSettingsError(e.message));
+  const loadSettings = useCallback((quiet = false) => {
+    if (quiet !== true) { setSettings(null); setSettingsError(''); }
+    return api.settings().then(s => { setSettings(s); setSettingsError(''); }).catch(e => { if (quiet !== true) setSettingsError(e.message); });
   }, []);
-  useEffect(() => { loadCatalogue(); loadSettings(); }, [loadCatalogue, loadSettings]);
+  // Prices depend on the country token, which settings hands out. With a token already stored both load together;
+  // on a first visit settings goes first, so the catalogue is fetched with the token.
+  useEffect(() => {
+    if (getCountryToken()) { loadSettings(); loadCatalogue(); } else loadSettings().finally(() => loadCatalogue());
+  }, [loadCatalogue, loadSettings]);
+  // The server replaced the token: the country (and so the currency) may have changed. Re-price everything. A new token
+  // from settings itself already came with fresh settings; from any other call, settings is re-read too.
+  const [countryRev, setCountryRev] = useState(0);
+  useEffect(() => {
+    const h = e => { setCountryRev(n => n + 1); if (e.detail?.source !== '/api/settings') loadSettings(true); loadCatalogue(true); };
+    window.addEventListener('km:country', h);
+    return () => window.removeEventListener('km:country', h);
+  }, [loadCatalogue, loadSettings]);
+  // Decided by the server only: there is no country or currency picker. Undetermined (or settings unavailable) = India.
+  const country = settings?.country || 'IN';
+  const currency = settings?.currency || 'INR';
+  const abroad = currency !== 'INR';
 
   // Only a real 401 ends the session (request() clears km_token then). A network blip or 5xx is retried and keeps the token.
   useEffect(() => {
@@ -55,11 +72,12 @@ export function StoreProvider({ children }) {
     return () => { live = false; };
   }, []);
 
-  // Once the catalogue is known, drop bag lines whose product or size no longer exists or is sold out.
-  const cleaned = useRef(false);
+  // Each time the catalogue loads (first visit, or re-priced for another country), drop bag lines whose product or size
+  // no longer exists, is sold out, or is not sold in this currency.
+  const cleaned = useRef(null);
   useEffect(() => {
-    if (catalogue.status !== 'ready' || cleaned.current) return;
-    cleaned.current = true;
+    if (catalogue.status !== 'ready' || cleaned.current === catalogue) return;
+    cleaned.current = catalogue;
     const ok = l => { const p = catalogue.products.find(x => x.id === l.productId); return p?.available && p.sizes.some(s => s.id === l.sizeId); };
     const bad = new Set(lines.filter(l => l.gift && !ok(l)).map(l => l.gift)); // a gift box is all or nothing
     const keep = l => ok(l) && !bad.has(l.gift);
@@ -97,19 +115,19 @@ export function StoreProvider({ children }) {
   useEffect(() => { const h = () => setUser(null); window.addEventListener('km:unauthorized', h); return () => window.removeEventListener('km:unauthorized', h); }, []);
 
   return (
-    <Ctx.Provider value={{ lines, gifts, addGift, removeGift, add, setQty, remove, clear, count, catalogue, loadCatalogue, byId, settings, settingsError, loadSettings, user, authReady, signIn, signOut, toast }}>
+    <Ctx.Provider value={{ lines, gifts, addGift, removeGift, add, setQty, remove, clear, count, catalogue, loadCatalogue, byId, settings, settingsError, loadSettings, country, currency, abroad, countryRev, user, authReady, signIn, signOut, toast }}>
       {children}
     </Ctx.Provider>
   );
 }
 
-// Prices the bag on the server (never locally). Re-quotes whenever the bag or coupon changes.
-// `override` prices a would-be set of lines (the gift builder) instead of the bag.
+// Prices the bag on the server (never locally). Re-quotes whenever the bag, coupon or country token changes.
+// `override` prices a would-be set of lines (the gift builder) instead of the bag. The quote carries `currency` when foreign.
 export function useQuote(couponCode, phone, override) {
-  const { lines: bag } = useStore();
+  const { lines: bag, countryRev } = useStore();
   const lines = override || bag;
   const [state, setState] = useState({ status: lines.length ? 'loading' : 'idle', quote: null, error: null });
-  const sig = JSON.stringify(lines) + '|' + (couponCode ? `${couponCode}|${phone}` : '');
+  const sig = JSON.stringify(lines) + '|' + (couponCode ? `${couponCode}|${phone}` : '') + '|' + countryRev;
   useEffect(() => {
     if (!lines.length) { setState({ status: 'idle', quote: null, error: null }); return; }
     let live = true;

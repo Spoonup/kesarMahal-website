@@ -2,22 +2,38 @@ import { Link } from 'react-router-dom';
 import { Prose } from '../components/ui';
 import usePageMeta from '../usePageMeta';
 import { FAQ_ITEMS, faqSchema, breadcrumbSchema } from '../seo';
+import { useStore } from '../store';
+import { CURRENCY_NAMES, shipsTo } from '../data';
+
+// The India answers (also the prerendered FAQ) about delivery, shipping and payment do not hold for a shopper abroad.
+const abroadAnswers = (country, currency) => ({
+  'Where do you deliver?': country === 'OTHER' ? 'Pantry products ship internationally: choose your country at checkout.' : `Pantry products ship ${shipsTo(country)}.`,
+  'Is shipping free?': 'Any delivery fee is shown in your bag before you pay. Prices include taxes; no extra tax is added at checkout.',
+  'How can I pay?': `Online through Razorpay, charged in ${CURRENCY_NAMES[currency] || currency}.`
+});
+
+const indiaAnswers = {
+  'Is shipping free?': 'We do not charge a delivery fee right now. Prices exclude GST; GST is added at checkout and shown in your total.'
+};
 
 export default function Faq() {
+  const { abroad, country, currency } = useStore();
+  const swap = abroad ? abroadAnswers(country, currency) : indiaAnswers;
+  const items = FAQ_ITEMS.map(([q, a]) => [q, swap[q] || a]);
   usePageMeta(
     'Frequently Asked Questions | Kesar Mahal',
     'Answers about pan-India delivery, Razorpay payment, Mongra vs Lacha saffron, dry-fruit storage in humid weather, and damaged-product returns.',
     undefined,
     {
       jsonLd: [
-        faqSchema(FAQ_ITEMS),
+        faqSchema(items),
         breadcrumbSchema([{ name: 'Home', path: '/' }, { name: 'FAQ', path: '/faq' }])
       ]
     }
   );
   return (
     <Prose title="Questions, answered" intro="The short answers. For anything else, we are a message away.">
-      {FAQ_ITEMS.map(([q, a]) => (
+      {items.map(([q, a]) => (
         <div key={q}>
           <h2>{q}</h2>
           {q === 'Where is my order?' ? (

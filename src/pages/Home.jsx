@@ -1,25 +1,35 @@
 import { Link } from 'react-router-dom';
 import { useStore } from '../store';
-import { categoriesOf, isBox } from '../data';
+import { categoriesOf, isBox, CURRENCY_NAMES, shipsTo } from '../data';
 import { ProductCard, Skeleton, ErrorBox, Photo, SectionHead, Btn, ULink, Eyebrow, H2, Diamond, Arch, PX, cx } from '../components/ui';
 import usePageMeta from '../usePageMeta';
 import { orgSchema, websiteSchema, DEFAULT_DESC } from '../seo';
 
-const steps = [
+const stepsFor = (abroad, country) => [
   ['I', 'Choose your treasures', 'Saffron, dry fruits, honey and kahwa from the Kesar Mahal pantry.'],
-  ['II', 'See the price first', 'Prices are quoted by our server, before GST. GST is added at checkout, and we charge no delivery fee.'],
-  ['III', 'Shipped across India', 'Pantry orders ship within days. Your order page shows the expected ship date and its status.']
+  abroad
+    ? ['II', 'See the price first', 'Prices are quoted by our server in your currency, incl. taxes. Any delivery fee is shown in your bag before you pay.']
+    : ['II', 'See the price first', 'Prices are quoted by our server, excl. GST. GST is added at checkout, and we charge no delivery fee.'],
+  ['III', `Shipped ${shipsTo(country)}`, 'Pantry orders ship within days. Your order page shows the expected ship date and its status.']
 ];
 
-const Trust = () => (
+const Trust = ({ abroad, country, currency }) => (
   <div className={cx('flex flex-wrap justify-between gap-3 border-y border-line bg-ivory py-[18px] font-cinzel text-[11.5px] uppercase tracking-[.22em] text-pine', PX)}>
-    <span>Kashmiri saffron &amp; dry fruits</span><span>Shipped across India</span><span>GST shown at checkout</span><span>A Spoonup house</span>
+    <span>Kashmiri saffron &amp; dry fruits</span><span>Shipped {shipsTo(country)}</span><span>{abroad ? `Prices in ${CURRENCY_NAMES[currency] || currency} · incl. taxes` : 'GST added at checkout'}</span><span>A Spoonup house</span>
   </div>
 );
 
 export default function Home() {
-  usePageMeta(null, DEFAULT_DESC, undefined, { jsonLd: [orgSchema(), websiteSchema()] });
-  const { catalogue, loadCatalogue } = useStore();
+  const { catalogue, loadCatalogue, abroad, country, currency } = useStore();
+  usePageMeta(
+    null,
+    abroad
+      ? `Shop authentic Kashmiri saffron (kesar), Mamra almonds, walnut kernels, Acacia honey, kahwa and luxury dry-fruit gift boxes. Prices incl. taxes; shipped ${shipsTo(country)}.`
+      : DEFAULT_DESC,
+    undefined,
+    { jsonLd: [orgSchema(), websiteSchema()] }
+  );
+  const steps = stepsFor(abroad, country);
   const products = catalogue.products.filter(p => !isBox(p));
   const best = products.filter(p => p.available).slice(0, 4);
   const cats = categoriesOf(products).slice(0, 4).map(c => ({ name: c, p: products.find(p => p.room === c), n: products.filter(p => p.room === c).length }));
@@ -29,13 +39,13 @@ export default function Home() {
         <div className="flex flex-col gap-[26px]">
           <Eyebrow>Saffron · Dry fruits · Kahwa</Eyebrow>
           <h1 className="font-display text-[clamp(44px,6vw,78px)] font-medium leading-none text-maroon">Treasures from Kashmir, brought home with ceremony.</h1>
-          <p className="max-w-[480px] text-[17px] font-light leading-[1.65]">Kashmiri saffron, almonds, walnuts, honey and kahwa, delivered across India.</p>
+          <p className="max-w-[480px] text-[17px] font-light leading-[1.65]">Kashmiri saffron, almonds, walnuts, honey and kahwa, delivered {shipsTo(country)}.</p>
           <div className="flex flex-wrap gap-3.5"><Btn to="/shop">SHOP THE HARVEST</Btn></div>
         </div>
         <Arch><img src="/assets/km-logo.jpg" width="1254" height="1254" decoding="async" alt="Kesar Mahal logo: Kashmiri mountains and lake framed by an arch, with saffron, almonds and walnuts" className="size-full object-cover" /></Arch>
       </section>
 
-      <Trust />
+      <Trust abroad={abroad} country={country} currency={currency} />
 
       {cats.length > 0 && (
         <section className={cx('py-16', PX)}>
@@ -62,7 +72,7 @@ export default function Home() {
         <div className="flex flex-col gap-5 bg-maroon py-1.5">
           <Eyebrow className="text-gold2">How it works</Eyebrow>
           <H2 className="text-[clamp(32px,4vw,52px)] text-ivory">From the pantry to your door.</H2>
-          <p className="text-base font-light leading-[1.65] text-[#EADFD0]">A simple, clearly priced order, shipped anywhere in India.</p>
+          <p className="text-base font-light leading-[1.65] text-[#EADFD0]">A simple, clearly priced order, shipped {abroad ? shipsTo(country) : 'anywhere in India'}.</p>
         </div>
         <div className="flex flex-col bg-maroon">
           {steps.map(([n, t, d]) => (

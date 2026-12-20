@@ -1,10 +1,11 @@
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import http from 'node:http';
 import https from 'node:https';
 import { gunzipSync, brotliDecompressSync, inflateSync } from 'node:zlib';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SITE_URL } from '../src/site.js';
-import { adapt, sortShelf, fmt, isBox, treasuresOf, grades } from '../src/data.js';
+import { adapt, adaptRegional, sortShelf, fmt, isBox, treasuresOf, grades } from '../src/data.js';
 import {
   DEFAULT_TITLE,
   DEFAULT_DESC,
@@ -18,12 +19,19 @@ import {
   collectionSchema,
   faqSchema,
   pageSchema,
-  articleSchema
+  articleSchema,
+  INDIA,
+  offerRegions,
+  withoutOffers
 } from '../src/seo.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DIST = join(__dirname, '..', 'dist');
-const API_URL = 'https://spoonupfoods.com/api/products';
+// PRERENDER_API_BASE points the build at another backend (e.g. a local test server, http://127.0.0.1:5101).
+const API_BASE = (process.env.PRERENDER_API_BASE || 'https://spoonupfoods.com').replace(/\/+$/, '');
+const API_URL = `${API_BASE}/api/products`;
+const REGIONAL_URL = `${API_BASE}/api/products/regional-prices`;
+const KM_HEADERS = { 'x-storefront': 'kesarmahal', accept: 'application/json' };
 
 const esc = s => String(s ?? '')
   .replace(/&/g, '&amp;')
@@ -35,10 +43,11 @@ const escJsonLd = obj => JSON.stringify(obj).replace(/<\/script/gi, '<\\/script'
 
 function fetchJson(url, headers, timeoutMs = 30000) {
   return new Promise((resolve, reject) => {
-    const req = https.get(url, { headers: { 'accept-encoding': 'gzip, deflate, br', ...headers }, family: 4 }, res => {
+    const client = url.startsWith('http://') ? http : https;
+    const req = client.get(url, { headers: { 'accept-encoding': 'gzip, deflate, br', ...headers }, family: 4 }, res => {
       if (res.statusCode < 200 || res.statusCode >= 300) {
         res.resume();
-        return reject(new Error(`HTTP ${res.statusCode}`));
+        return reject(Object.assign(new Error(`HTTP ${res.statusCode}`), { status: res.statusCode }));
       }
       const chunks = [];
       res.on('data', c => chunks.push(c));
@@ -63,26 +72,77 @@ function fetchJson(url, headers, timeoutMs = 30000) {
   });
 }
 
-async function fetchLiveProducts() {
+const pantryOnly = rows => rows.filter(p => !p.fulfillmentKind || p.fulfillmentKind === 'DELIVERY_IN_DAYS');
+
+// GET /api/products/regional-prices does not depend on where this build runs: every Kesar Mahal product in INR (the
+// static, visible price) plus its price in each enabled country, for one Offer per country in the JSON-LD. Resolves to
+// null when the endpoint is unavailable (a backend without it answers 404), so the build falls back to the old path.
+async function fetchRegionalProducts() {
   const maxAttempts = 3;
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     try {
-      const rows = await fetchJson(API_URL, { 'x-storefront': 'kesarmahal', accept: 'application/json' }, 30000);
+      const body = await fetchJson(REGIONAL_URL, KM_HEADERS, 30000);
+      if (!body || !Array.isArray(body.products) || !Array.isArray(body.countries)) throw new Error('Unexpected API response shape');
+      const regions = offerRegions(body.countries);
+      const products = sortShelf(pantryOnly(body.products).map(adaptRegional));
+      console.log(`[prerender] ${products.length} products from ${REGIONAL_URL}; Offers for ${regions.map(r => `${r.code}/${r.currency}`).join(', ')}.`);
+      return { products, priced: true, regions };
+    } catch (err) {
+      if (err.status === 404 || attempt === maxAttempts) {
+        console.warn(`[prerender] Warning: regional prices unavailable from ${REGIONAL_URL} (${err.message}). Falling back to the build location's catalogue.`);
+        return null;
+      }
+      console.warn(`[prerender] Regional prices attempt ${attempt}/${maxAttempts} failed (${err.message}); retrying...`);
+      await new Promise(r => setTimeout(r, 1500 * attempt));
+    }
+  }
+  return null;
+}
+
+// Fallback: /api/products prices Kesar Mahal by the caller's IP country (the load balancer's X-Visitor-Country), and
+// this build runs on a CI runner that is usually NOT in India. It asks /api/settings which currency it was given (and
+// reuses that country token, so both calls agree). Static HTML and JSON-LD keep prices (India Offer only) when that
+// currency is INR; otherwise every price is left out of them. A foreign catalogue also omits products not sold in that
+// currency: those lose their static page and sitemap entry for this build, but still load through the SPA rewrite.
+async function fetchBuildCountry() {
+  try {
+    const s = await fetchJson(`${API_BASE}/api/settings`, KM_HEADERS, 30000);
+    return { currency: typeof s.currency === 'string' ? s.currency : null, country: s.country || null, token: typeof s.countryToken === 'string' ? s.countryToken : '' };
+  } catch (err) {
+    console.warn(`[prerender] Could not read the build's pricing country (${err.message}); judging it from the products.`);
+    return { currency: null, country: null, token: '' };
+  }
+}
+
+async function fetchCountryPricedProducts() {
+  const build = await fetchBuildCountry();
+  const headers = build.token ? { ...KM_HEADERS, 'x-country-token': build.token } : KM_HEADERS;
+  const maxAttempts = 3;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      const rows = await fetchJson(API_URL, headers, 30000);
       if (!Array.isArray(rows)) throw new Error('Unexpected API response shape');
-      const pantry = rows.filter(p => !p.fulfillmentKind || p.fulfillmentKind === 'DELIVERY_IN_DAYS');
-      return sortShelf(pantry.map(adapt));
+      const pantry = pantryOnly(rows);
+      // A foreign response carries `currency` on every product; an INR one on none.
+      const currency = build.currency || pantry.find(p => p.currency && p.currency !== 'INR')?.currency || 'INR';
+      if (currency !== 'INR') {
+        console.warn(`[prerender] Warning: this build was priced in ${currency} (CI runner located in ${build.country || 'a non-Indian country'}). Leaving every price out of the static HTML and JSON-LD; products not sold in ${currency} are not prerendered this build.`);
+      }
+      return { products: sortShelf(pantry.map(adapt)), priced: currency === 'INR', regions: [INDIA] };
     } catch (err) {
       if (attempt < maxAttempts) {
         console.warn(`[prerender] Attempt ${attempt}/${maxAttempts} failed (${err.message}); retrying...`);
         await new Promise(r => setTimeout(r, 1500 * attempt));
       } else {
         console.warn(`[prerender] Warning: could not fetch live products from ${API_URL} (${err.message}). Continuing with static pages only.`);
-        return [];
+        return { products: [], priced: true, regions: [INDIA] };
       }
     }
   }
-  return [];
+  return { products: [], priced: true, regions: [INDIA] };
 }
+
+const fetchLiveProducts = async () => (await fetchRegionalProducts()) || fetchCountryPricedProducts();
 
 function renderHtml(template, {
   title,
@@ -134,14 +194,15 @@ const navLinks = `
   <a href="/contact">Contact</a>
 </nav>`;
 
-function buildStaticPages(allProducts) {
+function buildStaticPages(allProducts, priced, regions = [INDIA]) {
   const shopProducts = allProducts.filter(p => !isBox(p));
   const giftTreasures = treasuresOf(allProducts);
+  const hasForeign = regions.length > 1;
 
   const productListHtml = list => list.length
     ? `<ul>${list.map(p => {
-        const min = p.sizes[0] ? fmt(p.sizes[0].price) : '';
-        return `<li><a href="/product/${esc(p.id)}">${esc(p.name)}</a>${min ? ` — from ${esc(min)}` : ''}${p.desc ? `: ${esc(p.desc)}` : ''}</li>`;
+        const min = priced && p.sizes[0] ? fmt(p.sizes[0].price) : '';
+        return `<li><a href="/product/${esc(p.id)}">${esc(p.name)}</a>${min ? ` — from ${esc(min)} (excl. GST)` : ''}${p.desc ? `: ${esc(p.desc)}` : ''}</li>`;
       }).join('')}</ul>`
     : '<p>Browse our pantry of Kashmiri saffron, almonds, walnuts, honey and kahwa.</p>';
 
@@ -158,7 +219,7 @@ function buildStaticPages(allProducts) {
       file: 'shop.html',
       path: '/shop',
       title: 'Shop Kashmiri Saffron, Dry Fruits & Kahwa | Kesar Mahal',
-      description: 'Browse Kashmiri Mongra saffron, Mamra almonds, walnut kernels, Acacia honey, kahwa and pantry essentials. Prices shown before GST; shipped across India.',
+      description: 'Browse Kashmiri Mongra saffron, Mamra almonds, walnut kernels, Acacia honey, kahwa and pantry essentials. INR prices excl. GST; shipped across India.',
       jsonLd: [
         collectionSchema({
           name: 'Shop the Kesar Mahal Pantry',
@@ -168,7 +229,7 @@ function buildStaticPages(allProducts) {
         }),
         breadcrumbSchema([{ name: 'Home', path: '/' }, { name: 'Shop', path: '/shop' }])
       ],
-      bodyHtml: `<main>${navLinks}<h1>The whole pantry</h1><p>Browse authentic Kashmiri saffron, dry fruits, honey, kahwa and pantry treasures. Prices exclude GST; GST is added at checkout with no delivery charge across India.</p>${productListHtml(shopProducts)}</main>`
+      bodyHtml: `<main>${navLinks}<h1>The whole pantry</h1><p>Browse authentic Kashmiri saffron, dry fruits, honey, kahwa and pantry treasures. INR prices exclude GST; GST is added at checkout with no delivery charge across India.${hasForeign ? ' International prices include taxes.' : ''}</p>${productListHtml(shopProducts)}</main>`
     },
     {
       file: 'gifting.html',
@@ -232,7 +293,7 @@ function buildStaticPages(allProducts) {
       file: 'shipping.html',
       path: '/shipping',
       title: 'Shipping & Pan-India Delivery | Kesar Mahal',
-      description: 'Kesar Mahal ships Kashmiri saffron, dry fruits, honey and kahwa across India with no delivery charge. Learn about dispatch timing and order tracking.',
+      description: 'Kesar Mahal ships Kashmiri saffron, dry fruits, honey and kahwa across India with no delivery charge. INR prices exclude GST (added at checkout).',
       jsonLd: [
         pageSchema({
           type: 'WebPage',
@@ -242,7 +303,7 @@ function buildStaticPages(allProducts) {
         }),
         breadcrumbSchema([{ name: 'Home', path: '/' }, { name: 'Shipping & delivery', path: '/shipping' }])
       ],
-      bodyHtml: `<main>${navLinks}<h1>Shipping &amp; delivery</h1><p>Pantry products (saffron, dry fruits, kahwa) are delivered anywhere in India. We do not charge for shipping at the moment; GST is added at checkout. Orders are packed promptly and usually arrive within a few working days after dispatch.</p></main>`
+      bodyHtml: `<main>${navLinks}<h1>Shipping &amp; delivery</h1><p>Pantry products (saffron, dry fruits, kahwa) are delivered anywhere in India. We do not charge for shipping at the moment; INR product prices exclude GST, which is added at checkout.${hasForeign ? ' International orders include taxes, and any delivery fee is shown in the bag.' : ''} Orders are packed promptly and usually arrive within a few working days after dispatch.</p></main>`
     },
     {
       file: 'returns.html',
@@ -290,18 +351,19 @@ function buildStaticPages(allProducts) {
       title: 'Terms of Sale | Kesar Mahal',
       description: 'Terms of sale for ordering Kashmiri saffron, dry fruits, honey and kahwa from Kesar Mahal.',
       jsonLd: [breadcrumbSchema([{ name: 'Home', path: '/' }, { name: 'Terms of sale', path: '/terms' }])],
-      bodyHtml: `<main>${navLinks}<h1>Terms of sale</h1><p>Prices are in Indian rupees and exclude GST; GST is added at checkout. Kesar Mahal is a Spoonup house — the dry-fruit brand of SpoonUp Foods.</p></main>`
+      bodyHtml: `<main>${navLinks}<h1>Terms of sale</h1><p>INR prices are in Indian rupees and exclude GST; GST is added at checkout.${hasForeign ? ' International prices include taxes (no extra tax is added at checkout).' : ''} Kesar Mahal is a Spoonup house — the dry-fruit brand of SpoonUp Foods.</p></main>`
     }
   ];
 }
 
-function buildProductPage(p) {
+function buildProductPage(p, priced, regions) {
   const path = `/product/${p.id}`;
   const title = productTitle(p);
   const description = (p.desc || `${p.name} from Kesar Mahal, shipped across India.`).slice(0, 200);
   const image = p.img || DEFAULT_IMAGE;
+  const sizeHtml = s => priced ? `${s.label ? `${esc(s.label)}: ` : ''}${esc(fmt(s.price))} (excl. GST)` : esc(s.label || 'Single pack');
   const sizesHtml = p.sizes.length
-    ? `<ul>${p.sizes.map(s => `<li>${s.label ? `${esc(s.label)}: ` : ''}${esc(fmt(s.price))} (excl. GST)</li>`).join('')}</ul>`
+    ? `<ul>${p.sizes.map(s => `<li>${sizeHtml(s)}</li>`).join('')}</ul>`
     : '<p>Currently unavailable.</p>';
   const saffronHtml = p.room === 'Kesar'
     ? `<section><h2>Know your kesar</h2><ul>${grades.map(g => `<li><strong>${esc(g.name)}</strong> (${esc(g.tag)}): ${esc(g.d)} ${esc(g.use)}</li>`).join('')}</ul></section>`
@@ -315,7 +377,7 @@ function buildProductPage(p) {
     ogType: 'product',
     image,
     jsonLd: [
-      productSchema(p),
+      priced ? productSchema(p, regions) : withoutOffers(productSchema(p)),
       breadcrumbSchema([
         { name: 'Home', path: '/' },
         { name: 'Shop', path: '/shop' },
@@ -323,7 +385,7 @@ function buildProductPage(p) {
         { name: p.name, path }
       ])
     ],
-    bodyHtml: `<main>${navLinks}<nav aria-label="Breadcrumb"><ol><li><a href="/shop">Shop</a></li><li><a href="/shop?category=${encodeURIComponent(p.room)}">${esc(p.room)}</a></li><li>${esc(p.name)}</li></ol></nav><h1>${esc(p.name)}</h1>${p.desc ? `<p>${esc(p.desc)}</p>` : ''}<p>Category: ${esc(p.category)} · ${p.available ? 'In stock' : 'Currently unavailable'} · Ships across India with no delivery fee.</p>${sizesHtml}${saffronHtml}<p><a href="/shop">Back to Shop</a></p></main>`
+    bodyHtml: `<main>${navLinks}<nav aria-label="Breadcrumb"><ol><li><a href="/shop">Shop</a></li><li><a href="/shop?category=${encodeURIComponent(p.room)}">${esc(p.room)}</a></li><li>${esc(p.name)}</li></ol></nav><h1>${esc(p.name)}</h1>${p.desc ? `<p>${esc(p.desc)}</p>` : ''}<p>Category: ${esc(p.category)} · ${p.available ? 'In stock' : 'Currently unavailable'} · Ships across India with no delivery fee.</p>${sizesHtml}<p>INR prices exclude GST (added at checkout).${regions.length > 1 ? ' International prices include taxes.' : ''}</p>${saffronHtml}<p><a href="/shop">Back to Shop</a></p></main>`
   };
 }
 
@@ -344,9 +406,9 @@ function buildSitemap(staticPages, productPages) {
 
 async function main() {
   const template = await readFile(join(DIST, 'index.html'), 'utf8');
-  const allProducts = await fetchLiveProducts();
-  const productPages = allProducts.filter(p => !isBox(p)).map(buildProductPage);
-  const staticPages = buildStaticPages(allProducts);
+  const { products: allProducts, priced, regions } = await fetchLiveProducts();
+  const productPages = allProducts.filter(p => !isBox(p)).map(p => buildProductPage(p, priced, regions));
+  const staticPages = buildStaticPages(allProducts, priced, regions);
 
   for (const page of staticPages) {
     const html = renderHtml(template, page);
