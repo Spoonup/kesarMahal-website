@@ -213,29 +213,29 @@ function buildStaticPages(allProducts, priced, regions = [INDIA]) {
       title: DEFAULT_TITLE,
       description: DEFAULT_DESC,
       jsonLd: [orgSchema(), websiteSchema()],
-      bodyHtml: `<main>${navLinks}<h1>Treasures from Kashmir, brought home with ceremony.</h1><p>${esc(DEFAULT_DESC)}</p><p>Kesar Mahal is a Spoonup house — an Indian direct-to-consumer brand by SpoonUp Foods shipping Kashmiri saffron, Mamra almonds, walnut kernels, Acacia honey, kahwa and luxury dry-fruit gift boxes across India with no delivery fee.</p><p><a href="/shop">Shop the harvest</a> · <a href="/gifting">Build a gift box</a> · <a href="/story">Our story</a></p>${productListHtml(shopProducts.filter(p => p.available).slice(0, 8))}</main>`
+      bodyHtml: `<main>${navLinks}<h1>Treasures from Kashmir, brought home with ceremony.</h1><p>${esc(DEFAULT_DESC)}</p><p>Kesar Mahal is a Spoonup house — an Indian direct-to-consumer brand by SpoonUp Foods shipping Kashmiri saffron, Mamra almonds, walnut kernels, Acacia honey, kahwa and luxury dry-fruit gift boxes worldwide, with no delivery fee within India.</p><p><a href="/shop">Shop the harvest</a> · <a href="/gifting">Build a gift box</a> · <a href="/story">Our story</a></p>${productListHtml(shopProducts.filter(p => p.available).slice(0, 8))}</main>`
     },
     {
       file: 'shop.html',
       path: '/shop',
       title: 'Shop Kashmiri Saffron, Dry Fruits & Kahwa | Kesar Mahal',
-      description: 'Browse Kashmiri Mongra saffron, Mamra almonds, walnut kernels, Acacia honey, kahwa and pantry essentials. INR prices excl. GST; shipped across India.',
+      description: 'Browse Kashmiri Mongra saffron, Mamra almonds, walnut kernels, Acacia honey, kahwa and pantry essentials. INR prices excl. GST; shipped worldwide.',
       jsonLd: [
         collectionSchema({
           name: 'Shop the Kesar Mahal Pantry',
-          description: 'Kashmiri saffron, dry fruits, honey and kahwa shipped across India.',
+          description: 'Kashmiri saffron, dry fruits, honey and kahwa shipped worldwide.',
           path: '/shop',
           products: shopProducts
         }),
         breadcrumbSchema([{ name: 'Home', path: '/' }, { name: 'Shop', path: '/shop' }])
       ],
-      bodyHtml: `<main>${navLinks}<h1>The whole pantry</h1><p>Browse authentic Kashmiri saffron, dry fruits, honey, kahwa and pantry treasures. INR prices exclude GST; GST is added at checkout with no delivery charge across India.${hasForeign ? ' International prices include taxes.' : ''}</p>${productListHtml(shopProducts)}</main>`
+      bodyHtml: `<main>${navLinks}<h1>The whole pantry</h1><p>Browse authentic Kashmiri saffron, dry fruits, honey, kahwa and pantry treasures. INR prices exclude GST; GST is added at checkout with no delivery charge within India.${hasForeign ? ' International prices include taxes.' : ''}</p>${productListHtml(shopProducts)}</main>`
     },
     {
       file: 'gifting.html',
       path: '/gifting',
       title: 'Luxury Kashmiri Dry Fruit Gift Boxes | Kesar Mahal',
-      description: 'Build a custom Kesar Mahal gift box with Kashmiri saffron, Mamra almonds, walnut kernels, honey and a handwritten note. Shipped across India.',
+      description: 'Build a custom Kesar Mahal gift box with Kashmiri saffron, Mamra almonds, walnut kernels, honey and a handwritten note. Shipped worldwide.',
       jsonLd: [
         collectionSchema({
           name: 'Build a Kashmiri Gift Box',
@@ -261,13 +261,13 @@ function buildStaticPages(allProducts, priced, regions = [INDIA]) {
         }),
         breadcrumbSchema([{ name: 'Home', path: '/' }, { name: 'Our Story', path: '/story' }])
       ],
-      bodyHtml: `<main>${navLinks}<h1>A palace window onto the valley.</h1><p>We buy directly from orchard families in Budgam, Kulgam and Shopian, and from saffron growers on the karewas of Pampore. Everything is graded and sealed at our packhouse in Srinagar and shipped across India.</p><p>Kesar Mahal is a Spoonup house. <a href="/shop">Shop the collection</a>.</p></main>`
+      bodyHtml: `<main>${navLinks}<h1>A palace window onto the valley.</h1><p>We buy directly from orchard families in Budgam, Kulgam and Shopian, and from saffron growers on the karewas of Pampore. Everything is graded and sealed at our packhouse in Srinagar and shipped worldwide.</p><p>Kesar Mahal is a Spoonup house. <a href="/shop">Shop the collection</a>.</p></main>`
     },
     {
       file: 'faq.html',
       path: '/faq',
       title: 'Frequently Asked Questions | Kesar Mahal',
-      description: 'Answers about pan-India delivery, Razorpay payment, Mongra vs Lacha saffron, dry-fruit storage in humid weather, and returns.',
+      description: 'Answers about worldwide delivery, Razorpay payment, Mongra vs Lacha saffron, dry-fruit storage in humid weather, and returns.',
       jsonLd: [
         faqSchema(FAQ_ITEMS),
         breadcrumbSchema([{ name: 'Home', path: '/' }, { name: 'FAQ', path: '/faq' }])
@@ -278,11 +278,11 @@ function buildStaticPages(allProducts, priced, regions = [INDIA]) {
       file: 'storage.html',
       path: '/storage',
       title: 'Storage Guide for Saffron, Dry Fruits & Kahwa | Kesar Mahal',
-      description: 'How to store Kashmiri saffron, walnut kernels, almonds, dry fruits and kahwa so they stay fresh and aromatic in Indian weather.',
+      description: 'How to store Kashmiri saffron, walnut kernels, almonds, dry fruits and kahwa so they stay fresh and aromatic in humid weather.',
       jsonLd: [
         articleSchema({
           headline: 'Storage guide for Kashmiri saffron, dry fruits and kahwa',
-          description: 'How to store Kashmiri saffron, walnut kernels, almonds, dry fruits and kahwa so they stay fresh and aromatic in Indian weather.',
+          description: 'How to store Kashmiri saffron, walnut kernels, almonds, dry fruits and kahwa so they stay fresh and aromatic in humid weather.',
           path: '/storage'
         }),
         breadcrumbSchema([{ name: 'Home', path: '/' }, { name: 'Storage guide', path: '/storage' }])
@@ -293,17 +293,17 @@ function buildStaticPages(allProducts, priced, regions = [INDIA]) {
       file: 'shipping.html',
       path: '/shipping',
       title: 'Shipping & Delivery | Kesar Mahal',
-      description: 'Kesar Mahal ships Kashmiri saffron, dry fruits, honey and kahwa across India with no delivery charge. INR prices exclude GST (added at checkout).',
+      description: 'Kesar Mahal ships Kashmiri saffron, dry fruits, honey and kahwa worldwide, with no delivery charge within India. INR prices exclude GST (added at checkout).',
       jsonLd: [
         pageSchema({
           type: 'WebPage',
           name: 'Shipping & delivery — Kesar Mahal',
-          description: 'Kesar Mahal ships Kashmiri saffron, dry fruits, honey and kahwa across India with no delivery charge.',
+          description: 'Kesar Mahal ships Kashmiri saffron, dry fruits, honey and kahwa worldwide, with no delivery charge within India.',
           path: '/shipping'
         }),
         breadcrumbSchema([{ name: 'Home', path: '/' }, { name: 'Shipping & delivery', path: '/shipping' }])
       ],
-      bodyHtml: `<main>${navLinks}<h1>Shipping &amp; delivery</h1><p>Pantry products (saffron, dry fruits, kahwa) are delivered anywhere in India. We do not charge for shipping at the moment; INR product prices exclude GST, which is added at checkout.${hasForeign ? ' International orders include taxes, and any delivery fee is shown in the bag.' : ''} Orders are packed promptly and usually arrive within a few working days after dispatch.</p><h2>Outside India</h2><p>Orders to other countries can be placed only where checkout is open for your country. United States: 6–7 working days, $19.99 per order, free on orders of $149 or more. United Kingdom: 4–5 working days, £7.99 per order, free on orders of £59 or more. Canada: 9–10 working days, CA$19.99 per order, free on orders of CA$149 or more. All other countries: 6–7 working days, US$19.99 per order, charged in US dollars, free on orders of US$149 or more.</p><h2>Customs, duties &amp; taxes outside India</h2><p>Prices for delivery outside India already include import duties and taxes. We ship with duties paid, so you won’t be asked to pay anything when your parcel arrives. If a courier or customs office asks you for money, don’t pay it if you can avoid it; contact us first at info@spoonupfoods.com with your order number. If you’ve already paid, send us the receipt and we’ll refund the full amount within 7 working days.</p><p>Customs may open or hold a parcel for inspection, which can add 2–5 working days to delivery. Please give a complete, correct address and a phone number the courier can reach. If a parcel is refused or not collected and comes back to us, we’ll refund the product price minus the return shipping cost.</p><p>All our products are sealed and commercially packed with full ingredient labels. We don’t ship to PO boxes, military addresses or remote areas the courier can’t reach. If an address is outside our courier’s network, we’ll contact you before dispatch.</p></main>`
+      bodyHtml: `<main>${navLinks}<h1>Shipping &amp; delivery</h1><p>Pantry products (saffron, dry fruits, kahwa) are delivered worldwide, including anywhere in India. We do not charge for shipping within India at the moment; INR product prices exclude GST, which is added at checkout.${hasForeign ? ' International orders include taxes, and any delivery fee is shown in the bag.' : ''} Orders are packed promptly. Within India they usually arrive within a few working days after dispatch.</p><h2>Outside India</h2><p>Orders to other countries can be placed only where checkout is open for your country. United States: 6–7 working days, $19.99 per order, free on orders of $149 or more. United Kingdom: 4–5 working days, £7.99 per order, free on orders of £59 or more. Canada: 9–10 working days, CA$19.99 per order, free on orders of CA$149 or more. All other countries: 6–7 working days, US$19.99 per order, charged in US dollars, free on orders of US$149 or more.</p><h2>Customs, duties &amp; taxes outside India</h2><p>Prices for delivery outside India already include import duties and taxes. We ship with duties paid, so you won’t be asked to pay anything when your parcel arrives. If a courier or customs office asks you for money, don’t pay it if you can avoid it; contact us first at info@spoonupfoods.com with your order number. If you’ve already paid, send us the receipt and we’ll refund the full amount within 7 working days.</p><p>Customs may open or hold a parcel for inspection, which can add 2–5 working days to delivery. Please give a complete, correct address and a phone number the courier can reach. If a parcel is refused or not collected and comes back to us, we’ll refund the product price minus the return shipping cost.</p><p>All our products are sealed and commercially packed with full ingredient labels. We don’t ship to PO boxes, military addresses or remote areas the courier can’t reach. If an address is outside our courier’s network, we’ll contact you before dispatch.</p></main>`
     },
     {
       file: 'returns.html',
@@ -359,7 +359,7 @@ function buildStaticPages(allProducts, priced, regions = [INDIA]) {
 function buildProductPage(p, priced, regions) {
   const path = `/product/${p.id}`;
   const title = productTitle(p);
-  const description = (p.desc || `${p.name} from Kesar Mahal, shipped across India.`).slice(0, 200);
+  const description = (p.desc || `${p.name} from Kesar Mahal, shipped worldwide.`).slice(0, 200);
   const image = p.img || DEFAULT_IMAGE;
   const sizeHtml = s => priced ? `${s.label ? `${esc(s.label)}: ` : ''}${esc(fmt(s.price))} (excl. GST)` : esc(s.label || 'Single pack');
   const sizesHtml = p.sizes.length
@@ -385,7 +385,7 @@ function buildProductPage(p, priced, regions) {
         { name: p.name, path }
       ])
     ],
-    bodyHtml: `<main>${navLinks}<nav aria-label="Breadcrumb"><ol><li><a href="/shop">Shop</a></li><li><a href="/shop?category=${encodeURIComponent(p.room)}">${esc(p.room)}</a></li><li>${esc(p.name)}</li></ol></nav><h1>${esc(p.name)}</h1>${p.desc ? `<p>${esc(p.desc)}</p>` : ''}<p>Category: ${esc(p.category)} · ${p.available ? 'In stock' : 'Currently unavailable'} · Ships across India with no delivery fee.</p>${sizesHtml}<p>INR prices exclude GST (added at checkout).${regions.length > 1 ? ' International prices include taxes.' : ''}</p>${saffronHtml}<p><a href="/shop">Back to Shop</a></p></main>`
+    bodyHtml: `<main>${navLinks}<nav aria-label="Breadcrumb"><ol><li><a href="/shop">Shop</a></li><li><a href="/shop?category=${encodeURIComponent(p.room)}">${esc(p.room)}</a></li><li>${esc(p.name)}</li></ol></nav><h1>${esc(p.name)}</h1>${p.desc ? `<p>${esc(p.desc)}</p>` : ''}<p>Category: ${esc(p.category)} · ${p.available ? 'In stock' : 'Currently unavailable'} · Ships worldwide, with no delivery fee within India.</p>${sizesHtml}<p>INR prices exclude GST (added at checkout).${regions.length > 1 ? ' International prices include taxes.' : ''}</p>${saffronHtml}<p><a href="/shop">Back to Shop</a></p></main>`
   };
 }
 

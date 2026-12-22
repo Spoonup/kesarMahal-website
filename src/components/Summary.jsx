@@ -17,7 +17,7 @@ export function Totals({ quote }) {
       <Line><span className="font-light">Subtotal ({foreign ? 'incl. taxes' : 'excl. GST'})</span><span>{fmt(itemsSubtotal, cur)}</span></Line>
       {!foreign && <Line><span className="font-light">GST</span><span>{fmt(taxTotal, cur)}</span></Line>}
       {off > 0 && <Line className="text-pine"><span>Coupon {quote.coupon.code}</span><span>− {fmt(off, cur)}</span></Line>}
-      <Line><span className="font-light">Shipping</span>{shippingFee > 0 ? <span>{fmt(shippingFee, cur)}</span> : <span className="text-pine">{foreign ? 'Free' : 'India-wide'}</span>}</Line>
+      <Line><span className="font-light">Shipping</span>{shippingFee > 0 ? <span>{fmt(shippingFee, cur)}</span> : <span className="text-pine">Free</span>}</Line>
       <Line total><span>{foreign ? 'Total (incl. taxes)' : 'Total'}</span><span>{fmt(payable(quote), cur)}</span></Line>
     </Lines>
   );

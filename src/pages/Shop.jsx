@@ -1,12 +1,12 @@
 import { useSearchParams } from 'react-router-dom';
 import { useStore } from '../store';
-import { roomsOf, resolveShelf, isBox, shipsTo } from '../data';
+import { roomsOf, resolveShelf, isBox } from '../data';
 import { ProductCard, Skeleton, ErrorBox, Btn, Eyebrow, ShelfTabs, H1, H2, PX, cx } from '../components/ui';
 import usePageMeta from '../usePageMeta';
 import { collectionSchema, breadcrumbSchema } from '../seo';
 
 export default function Shop() {
-  const { catalogue, loadCatalogue, abroad, country } = useStore();
+  const { catalogue, loadCatalogue, abroad } = useStore();
   const [params, setParams] = useSearchParams();
   const raw = params.get('category') || 'All';
   const category = resolveShelf(raw);
@@ -16,15 +16,15 @@ export default function Shop() {
   usePageMeta(
     'Shop Kashmiri Saffron, Dry Fruits & Kahwa | Kesar Mahal',
     abroad
-      ? `Browse Kashmiri Mongra saffron, Mamra almonds, walnut kernels, Acacia honey, kahwa and pantry essentials. Prices incl. taxes; shipped ${shipsTo(country)}.`
-      : 'Browse Kashmiri Mongra saffron, Mamra almonds, walnut kernels, Acacia honey, kahwa and pantry essentials. Prices excl. GST; shipped across India.',
+      ? `Browse Kashmiri Mongra saffron, Mamra almonds, walnut kernels, Acacia honey, kahwa and pantry essentials. Prices incl. taxes; shipped worldwide.`
+      : 'Browse Kashmiri Mongra saffron, Mamra almonds, walnut kernels, Acacia honey, kahwa and pantry essentials. Prices excl. GST; shipped worldwide.',
     undefined,
     {
       canonicalPath: '/shop',
       jsonLd: [
         collectionSchema({
           name: 'Shop the Kesar Mahal Pantry',
-          description: 'Kashmiri saffron, dry fruits, honey and kahwa shipped across India.',
+          description: 'Kashmiri saffron, dry fruits, honey and kahwa shipped worldwide.',
           path: '/shop',
           products: live
         }),
@@ -47,7 +47,7 @@ export default function Shop() {
         </div>
         <label className="flex w-full flex-col gap-0.5 border border-line bg-ivory px-3.5 py-2 focus-within:border-maroon focus-within:ring-2 focus-within:ring-maroon sm:w-[320px]">
           <span className="text-[11px] text-muted">Search</span>
-          <input type="search" value={q} onChange={e => update('q', e.target.value)} placeholder="Almonds, honey, muesli…" className="w-full bg-transparent py-0.5 text-[15px]" />
+          <input type="search" value={q} onChange={e => update('q', e.target.value)} placeholder="Almonds, honey, saffron…" className="w-full bg-transparent py-0.5 text-[15px]" />
         </label>
       </div>
       <div className={cx('pb-8', PX)}><ShelfTabs active={category} onPick={r => update('category', r)} items={cats.map(r => ({ label: r, count: catalogue.status === 'ready' ? live.filter(p => r === 'All' || p.room === r).length : null }))} /></div>

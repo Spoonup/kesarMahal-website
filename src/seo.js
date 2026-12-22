@@ -1,7 +1,7 @@
 import { SITE_URL } from './site.js';
 
 export const DEFAULT_TITLE = 'Kesar Mahal | Kashmiri Saffron, Dry Fruits & Kahwa';
-export const DEFAULT_DESC = 'Shop authentic Kashmiri saffron (kesar), Mamra almonds, walnut kernels, Acacia honey, kahwa and luxury dry-fruit gift boxes. Shipped across India.';
+export const DEFAULT_DESC = 'Shop authentic Kashmiri saffron (kesar), Mamra almonds, walnut kernels, Acacia honey, kahwa and luxury dry-fruit gift boxes. Shipped worldwide.';
 export const DEFAULT_IMAGE = `${SITE_URL}/assets/km-logo.jpg`;
 
 // The pricing countries that get an Offer, as GET /api/products/regional-prices lists them: {code, currency, shipping}.
@@ -12,7 +12,7 @@ const ISO_CURRENCY = /^[A-Z]{3}$/;
 
 // India first, then each enabled country with its own prices (US/GB/CA). Rest of world (OTHER) gets no Offer: Google
 // supports neither eligibleRegion nor ineligibleRegion, so a USD "everywhere else" Offer would read as a second USD price
-// beside the US one, and OTHER has no shipping rate and only ships to the shopper's own detected country.
+// beside the US one, and OTHER only ships to the shopper's own detected country.
 export function offerRegions(countries) {
   const list = (Array.isArray(countries) ? countries : [])
     .filter(c => c && c.code !== 'IN' && ISO_COUNTRY.test(c.code) && ISO_CURRENCY.test(c.currency))
@@ -82,7 +82,7 @@ export function orgSchema() {
     alternateName: 'Kesar Mahal — Treasures from Kashmir',
     url: SITE_URL,
     logo: DEFAULT_IMAGE,
-    description: 'Kesar Mahal — Treasures from Kashmir is an Indian direct-to-consumer brand by SpoonUp Foods specializing in Kashmiri saffron (kesar), Kashmiri dry fruits, honey, kahwa, and luxury dry-fruit gift boxes, shipped across India.',
+    description: 'Kesar Mahal — Treasures from Kashmir is an Indian direct-to-consumer brand by SpoonUp Foods specializing in Kashmiri saffron (kesar), Kashmiri dry fruits, honey, kahwa, and luxury dry-fruit gift boxes, shipped worldwide.',
     parentOrganization: {
       '@type': 'Organization',
       name: 'SpoonUp Foods',
@@ -92,7 +92,6 @@ export function orgSchema() {
       '@type': 'ContactPoint',
       email: 'info@spoonupfoods.com',
       contactType: 'customer service',
-      areaServed: 'IN',
       availableLanguage: 'en'
     },
     hasMerchantReturnPolicy: {
@@ -149,7 +148,7 @@ export function productTitle(product) {
 export function productSchema(product, regions = [INDIA]) {
   const url = `${SITE_URL}/product/${product.id}`;
   const image = product.img || DEFAULT_IMAGE;
-  const description = product.desc || `${product.name} from Kesar Mahal, shipped across India.`;
+  const description = product.desc || `${product.name} from Kesar Mahal, shipped worldwide.`;
   const brand = { '@type': 'Brand', name: 'Kesar Mahal' };
   const availability = product.available ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock';
 
@@ -249,12 +248,12 @@ export function articleSchema({ headline, description, path }) {
 }
 
 export const FAQ_ITEMS = [
-  ['Where do you deliver?', 'Anywhere in India, for Pantry products, and internationally where enabled.'],
+  ['Where do you deliver?', 'Worldwide, for Pantry products, including anywhere in India.'],
   ['Is shipping free?', 'Within India, we do not charge a delivery fee right now; INR prices exclude GST, which is added at checkout and shown in your total. Outside India, prices include taxes and any delivery fee is shown in your bag.'],
-  ['How can I pay?', 'Online through Razorpay when it is switched on for the shop. Otherwise you pay on delivery, and checkout will say so.'],
+  ['How can I pay?', 'Online through Razorpay.'],
   ['Where is my order?', 'Orders placed on this device are listed under Track order; signed-in customers can also see them in Account. On another device, contact us with your order number.'],
   ['How should I store saffron and dry fruits?', 'Keep saffron in its sealed tin or an airtight jar away from light, heat and damp, and store dry fruits in an airtight container in a cool, dry place. See the storage guide for details.'],
   ['What is the difference between Mongra and Lacha saffron?', 'Mongra keeps only the deep-red stigma tips for the strongest colour and aroma, making it ideal for kahwa, phirni and biryani. Lacha keeps a little of the yellow style attached for a gentler, everyday flavour suited to milk, sweets and daily cooking.'],
-  ['How should I store walnut kernels and dry fruits in Indian humidity?', 'Keep walnut kernels and other dry fruits in an airtight container in a cool, dry cupboard. During humid weather, storing them in the fridge keeps nuts fresh for longer. Always follow any best-before date on the pack.'],
+  ['How should I store walnut kernels and dry fruits in humid weather?', 'Keep walnut kernels and other dry fruits in an airtight container in a cool, dry cupboard. During humid weather, storing them in the fridge keeps nuts fresh for longer. Always follow any best-before date on the pack.'],
   ['How do returns and refunds work if a product arrives damaged?', 'Returns are accepted only for damaged products. Write to us at info@spoonupfoods.com within 24 hours of delivery with your order number and a photo of the damaged item. Approved refunds are processed to the original payment method within 4–7 working days. These terms are for orders delivered in India. For orders delivered outside India, email us within 7 days of delivery about damaged, wrong or missing items for a free replacement or full refund; unopened items can be returned within 14 days of delivery, with return shipping paid by you.']
 ];
