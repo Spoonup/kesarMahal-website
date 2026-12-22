@@ -354,7 +354,7 @@ export default function Checkout() {
                 <Field id="co-pincode" error={errors.pincode} label={postalLabel(dest)} required autoComplete="postal-code" maxLength={12} value={f.pincode} onChange={e => setF(s => ({ ...s, pincode: e.target.value.toUpperCase().slice(0, 12) }))} />
               </div>
             )}
-            <p className="text-[13px] font-light text-muted">{!abroad ? 'We ship the pantry range anywhere in India.' : fixedDest ? `These prices are for delivery within ${countryName(fixedDest)}.` : 'These prices are for delivery outside India. Choose the country we deliver to.'}</p>
+            <p className="text-[13px] font-light text-muted">{!abroad ? 'These prices are for delivery within India.' : fixedDest ? `These prices are for delivery within ${countryName(fixedDest)}.` : 'These prices are for delivery outside India. Choose the country we deliver to.'}</p>
           </Sec>
           <Sec title="III · Payment">
             <div className="border border-maroon bg-ivory p-4 text-[14.5px]">{payBox}</div>

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useSearchParams, useLocation } from 'react-router-dom';
 import { useStore } from '../store';
-import { categoriesOf, resolveShelf, shipsTo } from '../data';
+import { categoriesOf, resolveShelf } from '../data';
 import { cx, Label, PX } from './ui';
 
 export const Wordmark = ({ size = 26, to = '/', className }) => (
@@ -22,7 +22,7 @@ const BagIcon = () => (
 );
 
 export function Header() {
-  const { count, user, catalogue, country } = useStore();
+  const { count, user, catalogue } = useStore();
   const cats = ['Dry Fruits & Berries', 'Honey'].filter(r => categoriesOf(catalogue.products).includes(r));
   const { pathname } = useLocation();
   const [params] = useSearchParams();
@@ -36,7 +36,7 @@ export function Header() {
   return (
     <>
       <div className="bg-maroon px-4 py-[9px] text-center text-[11.5px] uppercase tracking-[.18em] text-[#EADFD0]">
-        Treasures from Kashmir · Shipped {shipsTo(country)}
+        Treasures from Kashmir · Shipped worldwide
       </div>
       <header className="sticky top-0 z-20 grid grid-cols-[1fr_auto_1fr] items-center gap-2 border-b border-gold/40 bg-ivory px-3.5 py-2.5 sm:px-5 nav:px-8 nav:py-[18px] min-[1280px]:px-12">
         <button className="col-start-1 row-start-1 grid size-11 place-items-center justify-self-start text-[22px] text-maroon nav:hidden" onClick={() => setOpen(o => !o)} aria-label="Menu" aria-expanded={open}>{open ? '✕' : '☰'}</button>

@@ -1,5 +1,5 @@
 import { useStore, useQuote } from '../store';
-import { fmt as money, bagKey, BOXES, shipsTo } from '../data';
+import { fmt as money, bagKey, BOXES } from '../data';
 import { Photo, Badge, Qty, Btn, Label, H1, ErrorBox, TextBtn, PX, cx } from '../components/ui';
 import { Totals, hasUnpriced, UNPRICED_MSG, lineAmount, quoteCurrency, isForeignQuote } from '../components/Summary';
 import { friendly } from '../api';
@@ -7,7 +7,7 @@ import usePageMeta from '../usePageMeta';
 
 export default function Bag() {
   usePageMeta('Your bag', undefined, undefined, { noindex: true });
-  const { lines, gifts, setQty, remove, removeGift, byId, catalogue, abroad, country } = useStore();
+  const { lines, gifts, setQty, remove, removeGift, byId, catalogue, abroad } = useStore();
   const { status, quote, error } = useQuote();
   const fmt = n => money(n, quoteCurrency(quote));
   if (!lines.length) return (
@@ -67,7 +67,7 @@ export default function Bag() {
         <Label className="text-goldtext">Summary</Label>
         {quote ? <Totals quote={quote} /> : <span className="font-light text-muted">{status === 'loading' ? 'Pricing your bag…' : 'Totals unavailable.'}</span>}
         {quote && catalogue.status === 'ready' && !blocked ? <Btn to="/checkout" className="mt-1.5">CHECK OUT</Btn> : <Btn disabled className="mt-1.5">CHECK OUT</Btn>}
-        <span className="text-center text-[12.5px] text-muted">{(quote ? isForeignQuote(quote) : abroad) ? `Prices incl. taxes; no taxes added at checkout. Ships ${shipsTo(country)}.` : 'Prices exclude GST, which is added above. Ships across India.'}</span>
+        <span className="text-center text-[12.5px] text-muted">{(quote ? isForeignQuote(quote) : abroad) ? `Prices incl. taxes; no taxes added at checkout. Ships worldwide.` : 'Prices exclude GST, which is added above. Ships worldwide.'}</span>
       </aside>
     </div>
   );

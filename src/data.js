@@ -11,9 +11,6 @@ export const fmt = (n, currency) => {
   return formatters.get(key).format(v);
 };
 export const CURRENCY_NAMES = { INR: 'Indian rupees', USD: 'US dollars', GBP: 'British pounds', CAD: 'Canadian dollars' };
-// Where a shopper in this pricing country (server-decided: IN, US, GB, CA, OTHER) can have the pantry shipped, for copy.
-const SHIPS = { IN: 'across India', US: 'across the United States', GB: 'across the United Kingdom', CA: 'across Canada' };
-export const shipsTo = country => SHIPS[country] || 'internationally';
 // An order in the currency the customer was charged. Foreign orders carry `currency` + `chargedTotal`; older orders have neither (INR).
 export const orderCurrency = o => o?.currency || 'INR';
 export const orderTotal = o => (orderCurrency(o) !== 'INR' ? o.chargedTotal ?? o.totalAmount : o.totalAmount);

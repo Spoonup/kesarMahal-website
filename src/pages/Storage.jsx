@@ -3,7 +3,7 @@ import usePageMeta from '../usePageMeta';
 import { articleSchema, breadcrumbSchema } from '../seo';
 
 export default function Storage() {
-  const desc = 'How to store Kashmiri saffron, walnut kernels, almonds, dry fruits and kahwa so they stay fresh and aromatic in Indian weather.';
+  const desc = 'How to store Kashmiri saffron, walnut kernels, almonds, dry fruits and kahwa so they stay fresh and aromatic in humid weather.';
   usePageMeta('Storage Guide for Saffron, Dry Fruits & Kahwa | Kesar Mahal', desc, undefined, {
     jsonLd: [
       articleSchema({ headline: 'Storage guide for Kashmiri saffron, dry fruits and kahwa', description: desc, path: '/storage' }),

@@ -33,7 +33,7 @@ export default function Gifting() {
   const treasures = useMemo(() => treasuresOf(live), [live]);
   usePageMeta(
     'Luxury Kashmiri Dry Fruit Gift Boxes | Kesar Mahal',
-    'Build a custom Kesar Mahal gift box with Kashmiri saffron, Mamra almonds, walnut kernels, honey and a handwritten note. Shipped across India.',
+    'Build a custom Kesar Mahal gift box with Kashmiri saffron, Mamra almonds, walnut kernels, honey and a handwritten note. Shipped worldwide.',
     undefined,
     {
       jsonLd: [
