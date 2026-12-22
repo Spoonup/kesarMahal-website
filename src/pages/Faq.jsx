@@ -22,7 +22,7 @@ export default function Faq() {
   const items = FAQ_ITEMS.map(([q, a]) => [q, swap[q] || a]);
   usePageMeta(
     'Frequently Asked Questions | Kesar Mahal',
-    'Answers about pan-India delivery, Razorpay payment, Mongra vs Lacha saffron, dry-fruit storage in humid weather, and damaged-product returns.',
+    'Answers about pan-India delivery, Razorpay payment, Mongra vs Lacha saffron, dry-fruit storage in humid weather, and returns.',
     undefined,
     {
       jsonLd: [
@@ -41,7 +41,7 @@ export default function Faq() {
           ) : q === 'How should I store saffron and dry fruits?' ? (
             <p>See the <Link to="/storage">storage guide</Link>.</p>
           ) : q === 'How do returns and refunds work if a product arrives damaged?' ? (
-            <p>Returns are accepted only for damaged products. <Link to="/contact">Contact us</Link> within 24 hours of delivery with your order number and a photo of the damaged item. Approved refunds are processed to the original payment method within 4–7 working days. See <Link to="/returns">Returns &amp; refunds</Link>.</p>
+            <p>Returns are accepted only for damaged products. <Link to="/contact">Contact us</Link> within 24 hours of delivery with your order number and a photo of the damaged item. Approved refunds are processed to the original payment method within 4–7 working days. These terms are for orders delivered in India. For orders delivered outside India, email us within 7 days of delivery about damaged, wrong or missing items for a free replacement or full refund; unopened items can be returned within 14 days of delivery, with return shipping paid by you. See <Link to="/returns">Returns &amp; refunds</Link>.</p>
           ) : (
             <p>{a}</p>
           )}

@@ -267,7 +267,7 @@ function buildStaticPages(allProducts, priced, regions = [INDIA]) {
       file: 'faq.html',
       path: '/faq',
       title: 'Frequently Asked Questions | Kesar Mahal',
-      description: 'Answers about pan-India delivery, Razorpay payment, Mongra vs Lacha saffron, dry-fruit storage in humid weather, and damaged-product returns.',
+      description: 'Answers about pan-India delivery, Razorpay payment, Mongra vs Lacha saffron, dry-fruit storage in humid weather, and returns.',
       jsonLd: [
         faqSchema(FAQ_ITEMS),
         breadcrumbSchema([{ name: 'Home', path: '/' }, { name: 'FAQ', path: '/faq' }])
@@ -292,7 +292,7 @@ function buildStaticPages(allProducts, priced, regions = [INDIA]) {
     {
       file: 'shipping.html',
       path: '/shipping',
-      title: 'Shipping & Pan-India Delivery | Kesar Mahal',
+      title: 'Shipping & Delivery | Kesar Mahal',
       description: 'Kesar Mahal ships Kashmiri saffron, dry fruits, honey and kahwa across India with no delivery charge. INR prices exclude GST (added at checkout).',
       jsonLd: [
         pageSchema({
@@ -303,23 +303,23 @@ function buildStaticPages(allProducts, priced, regions = [INDIA]) {
         }),
         breadcrumbSchema([{ name: 'Home', path: '/' }, { name: 'Shipping & delivery', path: '/shipping' }])
       ],
-      bodyHtml: `<main>${navLinks}<h1>Shipping &amp; delivery</h1><p>Pantry products (saffron, dry fruits, kahwa) are delivered anywhere in India. We do not charge for shipping at the moment; INR product prices exclude GST, which is added at checkout.${hasForeign ? ' International orders include taxes, and any delivery fee is shown in the bag.' : ''} Orders are packed promptly and usually arrive within a few working days after dispatch.</p></main>`
+      bodyHtml: `<main>${navLinks}<h1>Shipping &amp; delivery</h1><p>Pantry products (saffron, dry fruits, kahwa) are delivered anywhere in India. We do not charge for shipping at the moment; INR product prices exclude GST, which is added at checkout.${hasForeign ? ' International orders include taxes, and any delivery fee is shown in the bag.' : ''} Orders are packed promptly and usually arrive within a few working days after dispatch.</p><h2>Outside India</h2><p>Orders to other countries can be placed only where checkout is open for your country. United States: 6–7 working days, $19.99 per order, free on orders of $149 or more. United Kingdom: 4–5 working days, £7.99 per order, free on orders of £59 or more. Canada: 9–10 working days, CA$19.99 per order, free on orders of CA$149 or more. All other countries: 6–7 working days, US$19.99 per order, charged in US dollars, free on orders of US$149 or more.</p><h2>Customs, duties &amp; taxes outside India</h2><p>Prices for delivery outside India already include import duties and taxes. We ship with duties paid, so you won’t be asked to pay anything when your parcel arrives. If a courier or customs office asks you for money, don’t pay it if you can avoid it; contact us first at info@spoonupfoods.com with your order number. If you’ve already paid, send us the receipt and we’ll refund the full amount within 7 working days.</p><p>Customs may open or hold a parcel for inspection, which can add 2–5 working days to delivery. Please give a complete, correct address and a phone number the courier can reach. If a parcel is refused or not collected and comes back to us, we’ll refund the product price minus the return shipping cost.</p><p>All our products are sealed and commercially packed with full ingredient labels. We don’t ship to PO boxes, military addresses or remote areas the courier can’t reach. If an address is outside our courier’s network, we’ll contact you before dispatch.</p></main>`
     },
     {
       file: 'returns.html',
       path: '/returns',
       title: 'Returns & Refunds Policy | Kesar Mahal',
-      description: 'Returns for damaged products reported within 24 hours of delivery, and refunds to the original payment method within 4–7 working days at Kesar Mahal.',
+      description: 'Kesar Mahal returns and refunds: damaged-product terms for India, and returns, lost parcels and refunds for orders outside India.',
       jsonLd: [
         pageSchema({
           type: 'WebPage',
           name: 'Returns & refunds — Kesar Mahal',
-          description: 'Returns for damaged products reported within 24 hours of delivery, and refunds within 4–7 working days.',
+          description: 'Kesar Mahal returns and refunds: damaged-product terms for India, and returns, lost parcels and refunds for orders outside India.',
           path: '/returns'
         }),
         breadcrumbSchema([{ name: 'Home', path: '/' }, { name: 'Returns & refunds', path: '/returns' }])
       ],
-      bodyHtml: `<main>${navLinks}<h1>Returns &amp; refunds</h1><p>Returns are accepted only in the case of a damaged product. Write to us at info@spoonupfoods.com within 24 hours of delivery with your order number and a photo of the damaged item. Approved refunds are processed to the original payment method within 4–7 working days.</p></main>`
+      bodyHtml: `<main>${navLinks}<h1>Returns &amp; refunds</h1><h2>Orders delivered in India</h2><p>Returns are accepted only in the case of a damaged product. Write to us at info@spoonupfoods.com within 24 hours of delivery with your order number and a photo of the damaged item. Approved refunds are processed to the original payment method within 4–7 working days.</p><h2>Orders delivered outside India</h2><p>Our products are food and skincare, so we can’t accept back anything that has been opened or has a broken seal, or items damaged by improper storage after delivery.</p><p><b>Damaged, wrong or missing items:</b> email info@spoonupfoods.com within 7 days of delivery with your order number and photos of the item and the outer box, for a free replacement or full refund. Nothing to send back.</p><p><b>Parcel lost or not delivered:</b> usual delivery times are 4–5 working days (United Kingdom), 9–10 (Canada) and 6–7 (United States and all other countries). If your order hasn’t arrived 10 working days after that time has passed, contact us. If it can’t be found, we’ll replace it or refund you in full, including shipping.</p><p><b>Change of mind:</b> unopened, sealed items in original condition can be cancelled and returned within 14 days of delivery. Email us first for the return address. You pay return shipping to India. We refund the product price within 14 days of receiving the return; the original shipping fee only if you return the whole order.</p><p>Refunds go to your original payment method in the currency you paid. Your bank may take a few extra days, and we can’t cover exchange-rate differences it charges.</p></main>`
     },
     {
       file: 'contact.html',

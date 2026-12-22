@@ -97,7 +97,7 @@ export default function Product() {
           <div className="border-t border-line">
             <Fold title="How to use">{isSaffron ? 'Steep 3–4 threads in warm milk or water for ten minutes before adding to kahwa, phirni or biryani.' : 'Eat as is, or use in cooking, baking and gifting. Pairs well with kahwa.'}</Fold>
             <Fold title="Storage">Keep sealed in a cool, dry place away from sunlight.</Fold>
-            <Fold title="Shipping">{foreign ? `Ships ${shipsTo(country)}. Any delivery fee and the total are shown in your bag before you pay.` : 'Ships anywhere in India, usually within a few days. Delivery timing is confirmed at checkout.'}</Fold>
+            <Fold title="Shipping">{foreign ? `Ships ${shipsTo(country)}. Any delivery fee and the total are shown in your bag before you pay.` : 'Ships anywhere in India, usually within a few days. Delivery timing is confirmed at checkout.'}{foreign && <> For delivery time and customs duties, see <Link to="/shipping" className="underline">Shipping &amp; delivery</Link>.</>}</Fold>
           </div>
         </div>
       </div>
