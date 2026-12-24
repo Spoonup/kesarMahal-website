@@ -249,7 +249,7 @@ export function articleSchema({ headline, description, path }) {
 
 export const FAQ_ITEMS = [
   ['Where do you deliver?', 'Worldwide, for Pantry products, including anywhere in India.'],
-  ['Is shipping free?', 'Within India, we do not charge a delivery fee right now; INR prices exclude GST, which is added at checkout and shown in your total. Outside India, prices include taxes and any delivery fee is shown in your bag.'],
+  ['Is shipping free?', 'Within India, we do not charge a delivery fee right now; INR prices exclude GST, which is added at checkout and shown in your total. Outside India, shipping is free and prices include taxes.'],
   ['How can I pay?', 'Online through Razorpay.'],
   ['Where is my order?', 'Orders placed on this device are listed under Track order; signed-in customers can also see them in Account. On another device, contact us with your order number.'],
   ['How should I store saffron and dry fruits?', 'Keep saffron in its sealed tin or an airtight jar away from light, heat and damp, and store dry fruits in an airtight container in a cool, dry place. See the storage guide for details.'],
