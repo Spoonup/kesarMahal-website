@@ -121,6 +121,8 @@ export const api = {
   regionalPrices: () => (regional ||= request('/api/products/regional-prices').catch(e => { regional = null; throw e; })),
   // Send ids and quantities only; the server returns every price, GST amount and total.
   quote: (lines, couponCode, customerPhone) => post('/api/cart/quote', { lines, ...(couponCode ? { couponCode, customerPhone } : {}) }),
+  // Coupons the admin has published, already filtered for the caller's country and currency. An older backend 404s.
+  publicCoupons: async () => { const { coupons } = await request('/api/coupons/public'); return Array.isArray(coupons) ? coupons : []; },
   validateCoupon: (code, lines, phone) => post('/api/coupons/validate', { code, lines, phone }),
   prepare: body => post('/api/checkout/prepare', body),
   complete: body => post('/api/checkout/complete', body),
