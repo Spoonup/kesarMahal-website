@@ -10,6 +10,12 @@ export const fmt = (n, currency) => {
   if (!formatters.has(key)) formatters.set(key, new Intl.NumberFormat(LOCALE[cur] || 'en-US', { style: 'currency', currency: cur, minimumFractionDigits: d, maximumFractionDigits: d }));
   return formatters.get(key).format(v);
 };
+// A published coupon's badge ("10% Off", "₹200 Off") and its small print. Amounts are already in the shopper's currency.
+export const couponBadge = (c, currency) => `${c.discountType === 'PERCENT' ? `${c.discountValue}%` : fmt(c.discountValue, currency)} Off`;
+export const couponTerms = (c, currency) => [
+  c.minOrderAmount > 0 ? `Min order ${fmt(c.minOrderAmount, currency)}` : 'No minimum order',
+  c.discountType === 'PERCENT' && c.maxDiscountAmount > 0 ? `max discount ${fmt(c.maxDiscountAmount, currency)}` : ''
+].filter(Boolean).join(' · ');
 export const CURRENCY_NAMES = { INR: 'Indian rupees', USD: 'US dollars', GBP: 'British pounds', CAD: 'Canadian dollars' };
 // An order in the currency the customer was charged. Foreign orders carry `currency` + `chargedTotal`; older orders have neither (INR).
 export const orderCurrency = o => o?.currency || 'INR';

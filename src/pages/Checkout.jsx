@@ -5,6 +5,7 @@ import { api, friendly, rememberOrder } from '../api';
 import { fmt as money, giftNotes, CURRENCY_NAMES } from '../data';
 import { PRICED_COUNTRIES, otherDestinations, isCountryCode, countryName, dialCode, intlPhone, nationalDigits, normalizePostalCode, postalLabel, stateLabel, STATE_REQUIRED } from '../countries';
 import { Wordmark } from '../components/Chrome';
+import CouponCard from '../components/CouponCard';
 import { Totals, payable, hasUnpriced, UNPRICED_MSG, lineAmount, quoteCurrency } from '../components/Summary';
 import { Field, Btn, Label, H2, ErrorBox, PX, cx } from '../components/ui';
 import usePageMeta from '../usePageMeta';
@@ -110,11 +111,6 @@ const labelsFor = dest => ({ name: 'Full name', phone: dest === 'IN' ? 'Mobile' 
 const UNAVAILABLE = 'Online payment is temporarily unavailable. Please try again in a little while.';
 
 const isCouponError = e => /COUPON/.test(e?.code || '');
-// Dropdown text, e.g. "WELCOME10: 10% off up to $5, min order $20". Amounts are already in the shopper's currency.
-const offerLabel = (c, currency) => `${c.code}: ${c.discountType === 'PERCENT'
-  ? `${c.discountValue}% off${c.maxDiscountAmount > 0 ? ` up to ${money(c.maxDiscountAmount, currency)}` : ''}`
-  : `${money(c.discountValue, currency)} off`}${c.minOrderAmount > 0 ? `, min order ${money(c.minOrderAmount, currency)}` : ''}`;
-
 export default function Checkout() {
   usePageMeta('Checkout', undefined, undefined, { noindex: true });
   const { lines, gifts, user, settings, settingsError, loadSettings, byId, clear, abroad, country, currency } = useStore();
@@ -133,7 +129,7 @@ export default function Checkout() {
   const [code, setCode] = useState('');
   const [coupon, setCoupon] = useState(null); // validated code applied to the quote
   const [couponMsg, setCouponMsg] = useState('');
-  const [offers, setOffers] = useState([]); // public coupons for the dropdown
+  const [offers, setOffers] = useState([]); // public coupons, listed in the coupon card
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const [tried, setTried] = useState(false); // after the first submit attempt, errors show live as the customer fixes them
@@ -161,7 +157,7 @@ export default function Checkout() {
   // Logged-in customers: prefill from the account and, in India, the default saved address (saved addresses are India only).
   // Waits for settings, so an Indian address is never put into a foreign order.
   const ready = Boolean(settings);
-  // The dropdown's amounts and contents depend on the country. No list (older backend, error) = no dropdown.
+  // The list's amounts and contents depend on the country. No list (older backend, error) = just the code box.
   useEffect(() => {
     setOffers([]);
     if (!ready) return;
@@ -265,7 +261,7 @@ export default function Checkout() {
     ? quote.coupon?.message || friendly({ code: quote.coupon?.reason || 'INVALID_COUPON' })
     : '';
 
-  const applyCoupon = async (raw = code) => {
+  const applyCoupon = async raw => {
     const c = raw.trim();
     if (!c) return;
     setCouponMsg('');
@@ -275,6 +271,8 @@ export default function Checkout() {
       if (r.valid) { setCoupon(r.code); setCode(r.code); setCouponMsg(''); } else setCouponMsg(r.message || friendly({ code: r.reason }));
     } catch (e) { setCouponMsg(friendly(e)); }
   };
+  // From the box or a row: whatever was applied gives way to the new code.
+  const pickCoupon = v => { if (!v.trim()) return; setCoupon(null); setCode(v); setCouponMsg(''); applyCoupon(v); };
 
   const submit = async e => {
     e.preventDefault();
@@ -400,19 +398,8 @@ export default function Checkout() {
               ))}
             </div>
           )}
-          <div>
-            {openOffers.length > 0 && (
-              <select aria-label="Available coupons" value={openOffers.some(o => o.code === coupon) ? coupon : ''} onChange={e => { const v = e.target.value; dropCoupon(); setCouponMsg(''); setCode(v); applyCoupon(v); }} className="mb-2 w-full border border-field bg-transparent px-3 py-2.5 text-[15px]">
-                <option value="">Available coupons</option>
-                {openOffers.map(o => <option key={o.code} value={o.code}>{offerLabel(o, currency)}</option>)}
-              </select>
-            )}
-            <div className="flex border border-field focus-within:border-maroon focus-within:ring-2 focus-within:ring-maroon">
-              <input aria-label="Coupon code" value={code} onChange={e => setCode(e.target.value.toUpperCase())} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); applyCoupon(); } }} placeholder="Coupon code" className="w-full bg-transparent px-3.5 py-2.5 text-[15px]" disabled={Boolean(coupon)} />
-              {coupon ? <button type="button" className="px-4 text-[13px] text-maroon" onClick={dropCoupon}>REMOVE</button> : <button type="button" className="px-4 text-[13px] text-maroon" onClick={() => applyCoupon()}>APPLY</button>}
-            </div>
-            {(couponMsg || couponProblem) && <p role="alert" className="mt-1.5 text-[13px] text-kesar">{couponMsg || couponProblem}</p>}
-          </div>
+          <CouponCard offers={openOffers} currency={currency} code={code} applied={coupon} ok={couponOk} error={couponMsg || couponProblem}
+            onCode={setCode} onApply={pickCoupon} onRemove={dropCoupon} />
           {quote ? <Totals quote={quote} /> : <span className="font-light text-muted">{status === 'loading' ? 'Pricing your order…' : 'Totals unavailable.'}</span>}
           {blocked && <ErrorBox>{UNPRICED_MSG} <Link to="/bag" className="underline">Back to bag</Link></ErrorBox>}
           {err && <ErrorBox>{err}</ErrorBox>}
