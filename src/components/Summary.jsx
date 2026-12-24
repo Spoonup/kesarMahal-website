@@ -7,7 +7,7 @@ export const quoteCurrency = quote => quote?.currency || 'INR';
 export const isForeignQuote = quote => quoteCurrency(quote) !== 'INR';
 export const lineAmount = l => l.baseAmount ?? l.lineTotal;
 
-// Totals exactly as the server quoted them. `coupon` is the server's advisory preview ({valid, discount}); India only.
+// Totals exactly as the server quoted them. `coupon` is the server's advisory preview ({valid, discount}), in the quote's currency.
 export function Totals({ quote }) {
   const { itemsSubtotal, taxTotal, shippingFee } = quote.totals;
   const cur = quoteCurrency(quote), foreign = isForeignQuote(quote);

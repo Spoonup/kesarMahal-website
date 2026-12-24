@@ -109,6 +109,12 @@ const validate = (f, dest) => {
 const labelsFor = dest => ({ name: 'Full name', phone: dest === 'IN' ? 'Mobile' : 'Phone', email: 'Email', dest: 'Country', line1: 'Address', city: 'City', state: dest === 'IN' ? 'State' : stateLabel(dest).replace(' (optional)', ''), pincode: dest === 'IN' ? 'PIN code' : postalLabel(dest) });
 const UNAVAILABLE = 'Online payment is temporarily unavailable. Please try again in a little while.';
 
+const isCouponError = e => /COUPON/.test(e?.code || '');
+// Dropdown text, e.g. "WELCOME10: 10% off up to $5, min order $20". Amounts are already in the shopper's currency.
+const offerLabel = (c, currency) => `${c.code}: ${c.discountType === 'PERCENT'
+  ? `${c.discountValue}% off${c.maxDiscountAmount > 0 ? ` up to ${money(c.maxDiscountAmount, currency)}` : ''}`
+  : `${money(c.discountValue, currency)} off`}${c.minOrderAmount > 0 ? `, min order ${money(c.minOrderAmount, currency)}` : ''}`;
+
 export default function Checkout() {
   usePageMeta('Checkout', undefined, undefined, { noindex: true });
   const { lines, gifts, user, settings, settingsError, loadSettings, byId, clear, abroad, country, currency } = useStore();
@@ -127,6 +133,7 @@ export default function Checkout() {
   const [code, setCode] = useState('');
   const [coupon, setCoupon] = useState(null); // validated code applied to the quote
   const [couponMsg, setCouponMsg] = useState('');
+  const [offers, setOffers] = useState([]); // public coupons for the dropdown
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const [tried, setTried] = useState(false); // after the first submit attempt, errors show live as the customer fixes them
@@ -137,8 +144,15 @@ export default function Checkout() {
   const finishing = useRef(false);
   // Indian orders: the 10-digit mobile. Abroad: `+<calling code of the delivery country><number>`.
   const phone = dest === 'IN' ? normalizePhone(f.phone) : dest ? intlPhone(dest, f.phone) : null;
-  // Coupons are India only; abroad none is ever quoted or sent.
-  const { status, quote, error } = useQuote(abroad ? null : coupon, phone || undefined);
+  const { status, quote, error } = useQuote(coupon, phone || undefined);
+  const dropCoupon = () => { setCoupon(null); setCode(''); };
+
+  // The server can refuse a code outright (e.g. no coupons abroad): drop it so the bag prices again without it.
+  useEffect(() => {
+    if (!coupon || !isCouponError(error)) return;
+    setCouponMsg(friendly(error));
+    dropCoupon();
+  }, [coupon, error]);
 
   function fillAddress(a, onlyEmpty) {
     setF(s => (onlyEmpty && s.line1 ? s : { ...s, line1: [a.line1, a.line2].filter(Boolean).join(', '), landmark: a.landmark || '', city: a.city || '', pincode: a.pincode || '' }));
@@ -147,6 +161,14 @@ export default function Checkout() {
   // Logged-in customers: prefill from the account and, in India, the default saved address (saved addresses are India only).
   // Waits for settings, so an Indian address is never put into a foreign order.
   const ready = Boolean(settings);
+  // The dropdown's amounts and contents depend on the country. No list (older backend, error) = no dropdown.
+  useEffect(() => {
+    setOffers([]);
+    if (!ready) return;
+    let live = true;
+    api.publicCoupons().then(rows => live && setOffers(rows)).catch(() => {});
+    return () => { live = false; };
+  }, [ready, country, currency]);
   useEffect(() => {
     if (!user || !ready) return;
     const own = abroad
@@ -236,20 +258,27 @@ export default function Checkout() {
   const cur = quote ? quoteCurrency(quote) : currency;
   const fmt = n => money(n, cur);
 
-  const applyCoupon = async () => {
-    const c = code.trim();
+  const openOffers = offers.filter(o => !o.validTo || Date.parse(o.validTo) > Date.now());
+  // An applied code that the latest quote no longer accepts (bag or phone changed): shown, and never sent to prepare.
+  const couponOk = Boolean(coupon && quote?.coupon?.valid && quote.coupon.code === coupon);
+  const couponProblem = coupon && status === 'ready' && !couponOk
+    ? quote.coupon?.message || friendly({ code: quote.coupon?.reason || 'INVALID_COUPON' })
+    : '';
+
+  const applyCoupon = async (raw = code) => {
+    const c = raw.trim();
     if (!c) return;
     setCouponMsg('');
-    if (!phone && !user) return setCouponMsg('Enter your mobile number above first; coupons are checked against it.');
+    if (!phone && !user) return setCouponMsg(`Enter your ${abroad ? 'phone' : 'mobile'} number above first; coupons are checked against it.`);
     try {
       const r = await api.validateCoupon(c, lines.map(l => ({ id: l.productId, sizeId: l.sizeId, quantity: l.qty })), phone || undefined);
-      if (r.valid) { setCoupon(r.code); setCouponMsg(''); } else setCouponMsg(r.message || friendly({ code: r.reason }));
+      if (r.valid) { setCoupon(r.code); setCode(r.code); setCouponMsg(''); } else setCouponMsg(r.message || friendly({ code: r.reason }));
     } catch (e) { setCouponMsg(friendly(e)); }
   };
 
   const submit = async e => {
     e.preventDefault();
-    if (lock.current || !quote || blocked || !online) return;
+    if (lock.current || !quote || status === 'loading' || blocked || !online) return;
     const bad = FIELDS.filter(k => validate(f, dest)[k]);
     if (bad.length) { setTried(true); document.getElementById(`co-${bad[0]}`)?.focus(); return; }
     lock.current = true; setBusy(true); setErr('');
@@ -264,7 +293,7 @@ export default function Checkout() {
         lines: lines.map(l => ({ id: l.productId, sizeId: l.sizeId, quantity: l.qty })),
         paymentMethod: 'online',
         ...(giftNotes(lines, gifts) ? { notes: giftNotes(lines, gifts) } : {}),
-        ...(coupon && !abroad ? { couponCode: coupon } : {}),
+        ...(couponOk ? { couponCode: coupon } : {}),
         deliveryAddress
       });
       checkoutId = prepared.checkoutId;
@@ -283,6 +312,7 @@ export default function Checkout() {
     } catch (ex) {
       // No successful payment (dismiss, or a failure before the modal took money). Release the held coupon.
       if (checkoutId) api.abandon(checkoutId);
+      if (isCouponError(ex)) dropCoupon();
       setErr(friendly(ex));
       lock.current = false; setBusy(false);
     }
@@ -292,7 +322,7 @@ export default function Checkout() {
     : !settings ? 'Loading…'
     : online ? <><b className="font-medium">Pay online</b><br /><span className="font-light">{cur === 'INR' ? 'UPI, card or netbanking via Razorpay.' : `Card payment via Razorpay, charged in ${CURRENCY_NAMES[cur] || cur}.`}</span></>
     : <span className="text-kesar">{UNAVAILABLE}</span>;
-  const payDisabled = busy || !quote || blocked || !online;
+  const payDisabled = busy || !quote || status === 'loading' || blocked || !online;
   const payLabel = busy ? 'PLACING ORDER…' : online ? `PAY ${fmt(total)}` : 'PAYMENT UNAVAILABLE';
 
   return (
@@ -370,14 +400,19 @@ export default function Checkout() {
               ))}
             </div>
           )}
-          {!abroad && <div>
+          <div>
+            {openOffers.length > 0 && (
+              <select aria-label="Available coupons" value={openOffers.some(o => o.code === coupon) ? coupon : ''} onChange={e => { const v = e.target.value; dropCoupon(); setCouponMsg(''); setCode(v); applyCoupon(v); }} className="mb-2 w-full border border-field bg-transparent px-3 py-2.5 text-[15px]">
+                <option value="">Available coupons</option>
+                {openOffers.map(o => <option key={o.code} value={o.code}>{offerLabel(o, currency)}</option>)}
+              </select>
+            )}
             <div className="flex border border-field focus-within:border-maroon focus-within:ring-2 focus-within:ring-maroon">
               <input aria-label="Coupon code" value={code} onChange={e => setCode(e.target.value.toUpperCase())} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); applyCoupon(); } }} placeholder="Coupon code" className="w-full bg-transparent px-3.5 py-2.5 text-[15px]" disabled={Boolean(coupon)} />
-              {coupon ? <button type="button" className="px-4 text-[13px] text-maroon" onClick={() => { setCoupon(null); setCode(''); }}>REMOVE</button> : <button type="button" className="px-4 text-[13px] text-maroon" onClick={applyCoupon}>APPLY</button>}
+              {coupon ? <button type="button" className="px-4 text-[13px] text-maroon" onClick={dropCoupon}>REMOVE</button> : <button type="button" className="px-4 text-[13px] text-maroon" onClick={() => applyCoupon()}>APPLY</button>}
             </div>
-            {couponMsg && <p role="alert" className="mt-1.5 text-[13px] text-kesar">{couponMsg}</p>}
-            {quote?.coupon && !quote.coupon.valid && <p role="alert" className="mt-1.5 text-[13px] text-kesar">{quote.coupon.message || friendly({ code: quote.coupon.reason })}</p>}
-          </div>}
+            {(couponMsg || couponProblem) && <p role="alert" className="mt-1.5 text-[13px] text-kesar">{couponMsg || couponProblem}</p>}
+          </div>
           {quote ? <Totals quote={quote} /> : <span className="font-light text-muted">{status === 'loading' ? 'Pricing your order…' : 'Totals unavailable.'}</span>}
           {blocked && <ErrorBox>{UNPRICED_MSG} <Link to="/bag" className="underline">Back to bag</Link></ErrorBox>}
           {err && <ErrorBox>{err}</ErrorBox>}

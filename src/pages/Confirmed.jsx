@@ -52,11 +52,11 @@ export default function Confirmed() {
             <div className="w-full max-w-[520px] border border-line bg-ivory p-6 text-left text-[14.5px]">
               <Lines>
                 {order.items.map(i => <Line key={i.id + i.name}><span className="font-light">{i.name} × {i.quantity}</span><span>{fmt(i.baseAmount ?? i.subtotal)}</span></Line>)}
-                <Line><span className="font-light">Subtotal ({foreign ? 'incl. taxes' : 'excl. GST'})</span><span>{fmt(order.subtotalAmount)}</span></Line>
+                <Line><span className="font-light">Subtotal ({foreign ? 'incl. taxes' : 'excl. GST'})</span><span>{fmt(foreign && meta ? meta.payable + meta.discount - (order.shippingFee || 0) : order.subtotalAmount)}</span></Line>
                 {!foreign && <Line><span className="font-light">GST</span><span>{fmt(order.taxAmount)}</span></Line>}
                 {order.shippingFee > 0 && <Line><span className="font-light">Shipping</span><span>{fmt(order.shippingFee)}</span></Line>}
-                {meta && !foreign && <Line className="text-pine"><span>Coupon</span><span>− {fmt(meta.discount)}</span></Line>}
-                <Line total><span>{foreign ? 'Total (incl. taxes)' : 'Total'}</span><span>{fmt(meta && !foreign ? meta.payable : orderTotal(order))}</span></Line>
+                {meta && <Line className="text-pine"><span>Coupon</span><span>− {fmt(meta.discount)}</span></Line>}
+                <Line total><span>{foreign ? 'Total (incl. taxes)' : 'Total'}</span><span>{fmt(meta ? meta.payable : orderTotal(order))}</span></Line>
               </Lines>
               {addr && <p className="mt-4 text-[13.5px] font-light text-muted">Delivering to {[addr.line1, addr.line2, addr.city, addr.state, addr.pincode, addr.country && addr.country !== 'IN' ? countryName(addr.country) : ''].filter(Boolean).join(', ')}</p>}
             </div>
