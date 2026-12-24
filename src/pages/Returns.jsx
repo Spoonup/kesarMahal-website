@@ -46,7 +46,7 @@ export default function Returns() {
         <li>Tell us by email first. We’ll send you the return address.</li>
         <li>You pay the return shipping to India. International return postage is often more than the product is worth, so this works best for higher-value items such as saffron.</li>
         <li>We’ll refund the product price within 14 days of receiving the return.</li>
-        <li>The original shipping fee is refunded only if you return the whole order.</li>
+        <li>If you paid a shipping fee, it is refunded only if you return the whole order.</li>
       </ul>
       <h3 className="font-medium text-maroon">4. What we can’t take back</h3>
       <ul>

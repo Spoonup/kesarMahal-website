@@ -43,7 +43,7 @@ export default function Shop() {
         <div className="flex flex-col gap-2.5">
           <Eyebrow>Shop · {catalogue.status === 'ready' ? `${items.filter(p => p.available).length} available now` : 'the pantry'}</Eyebrow>
           <H1>{category === 'All' ? 'The whole pantry' : category}</H1>
-          <p className="text-[13.5px] font-light text-muted">{abroad ? 'Prices incl. taxes; any delivery fee is shown in your bag.' : 'Prices excl. GST; GST is added at checkout.'}</p>
+          <p className="text-[13.5px] font-light text-muted">{abroad ? 'Prices incl. taxes; shipping is free.' : 'Prices excl. GST; GST is added at checkout.'}</p>
         </div>
         <label className="flex w-full flex-col gap-0.5 border border-line bg-ivory px-3.5 py-2 focus-within:border-maroon focus-within:ring-2 focus-within:ring-maroon sm:w-[320px]">
           <span className="text-[11px] text-muted">Search</span>

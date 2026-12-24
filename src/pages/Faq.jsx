@@ -7,7 +7,7 @@ import { CURRENCY_NAMES } from '../data';
 
 // The default (also prerendered) answers about shipping and payment are written for both; a shopper abroad gets these.
 const abroadAnswers = currency => ({
-  'Is shipping free?': 'Any delivery fee is shown in your bag before you pay. Prices include taxes; no extra tax is added at checkout.',
+  'Is shipping free?': 'Yes, shipping is free. Prices include taxes; no extra tax is added at checkout.',
   'How can I pay?': `Online through Razorpay, charged in ${CURRENCY_NAMES[currency] || currency}.`
 });
 

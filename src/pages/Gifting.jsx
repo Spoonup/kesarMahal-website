@@ -139,7 +139,7 @@ export default function Gifting() {
           <Line total><span>{foreign ? 'Box total (incl. taxes)' : 'Total'}</span><span>{q ? fmt(foreign ? q.totals.itemsSubtotal : q.totals.calculatedTotal, qCur) : '—'}</span></Line>
         </Lines>
         {added ? <Btn to="/bag">VIEW BAG</Btn> : <Btn disabled={!q} onClick={add}>{!box.item ? 'BOX UNAVAILABLE' : !full ? `CHOOSE ${box.n - chosen.length} MORE` : status === 'loading' ? 'PRICING…' : 'ADD BOX TO BAG'}</Btn>}
-        <span className="text-[12.5px] leading-normal text-muted">{!box.item ? 'Gift boxes are unavailable right now. ' : ''}{foreign ? 'Prices incl. taxes; any delivery fee is shown in your bag.' : 'Prices exclude GST, which is added above.'} Prices are never printed inside the box.</span>
+        <span className="text-[12.5px] leading-normal text-muted">{!box.item ? 'Gift boxes are unavailable right now. ' : ''}{foreign ? 'Prices incl. taxes; shipping is free.' : 'Prices exclude GST, which is added above.'} Prices are never printed inside the box.</span>
       </aside>
     </div>
   );

@@ -79,7 +79,7 @@ export default function Product() {
           <div className="flex flex-wrap items-center gap-2.5"><Badge color={p.color}>{p.category}</Badge>{!p.available && <span className="text-[12.5px] font-medium text-kesar">{p.unpriced ? 'Currently unavailable' : 'Sold out'}</span>}</div>
           <H1 className="text-[clamp(44px,5vw,58px)]">{p.name}</H1>
           {p.desc && <p className="border-l border-gold pl-4 font-display text-[22px] italic leading-[1.35] text-ink/80">{p.desc}</p>}
-          <div className="text-[13px] text-muted">{foreign ? `Price in ${CURRENCY_NAMES[p.currency] || p.currency}, incl. taxes. Any delivery fee is shown in your bag.` : 'Price excludes GST; GST is added at checkout.'}</div>
+          <div className="text-[13px] text-muted">{foreign ? `Price in ${CURRENCY_NAMES[p.currency] || p.currency}, incl. taxes. Free shipping.` : 'Price excludes GST; GST is added at checkout.'}</div>
           {p.sized && p.sizes.length > 0 && (
             <fieldset className="flex flex-col gap-2.5">
               <legend className="mb-2.5 font-cinzel text-[11px] uppercase tracking-[.28em] text-goldtext">Pack size</legend>
@@ -97,7 +97,7 @@ export default function Product() {
           <div className="border-t border-line">
             {!['Beauty', 'Oils', 'Health'].includes(p.category) && <Fold title="How to use">{isSaffron ? 'Steep 3–4 threads in warm milk or water for ten minutes before adding to kahwa, phirni or biryani.' : 'Eat as is, or use in cooking, baking and gifting. Pairs well with kahwa.'}</Fold>}
             <Fold title="Storage">Keep sealed in a cool, dry place away from sunlight.</Fold>
-            <Fold title="Shipping">{foreign ? 'Ships worldwide. Any delivery fee and the total are shown in your bag before you pay.' : 'Ships worldwide. Within India, usually within a few days. Delivery timing is confirmed at checkout.'}{foreign && <> For delivery time and customs duties, see <Link to="/shipping" className="underline">Shipping &amp; delivery</Link>.</>}</Fold>
+            <Fold title="Shipping">{foreign ? 'Ships worldwide. Shipping is free; the total is shown in your bag before you pay.' : 'Ships worldwide. Within India, usually within a few days. Delivery timing is confirmed at checkout.'}{foreign && <> For delivery time and customs duties, see <Link to="/shipping" className="underline">Shipping &amp; delivery</Link>.</>}</Fold>
           </div>
         </div>
       </div>

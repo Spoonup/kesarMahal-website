@@ -14,7 +14,7 @@ export default function Terms() {
     <Prose eyebrow="Legal" title="Terms of sale" intro="The terms that apply when you place an order on Kesar Mahal.">
       <h2>Orders and prices</h2>
       {abroad
-        ? <p>Prices are in {CURRENCY_NAMES[currency] || currency} and include taxes (no extra tax is added at checkout). The total confirmed at checkout, including any delivery fee, is what we charge.</p>
+        ? <p>Prices are in {CURRENCY_NAMES[currency] || currency} and include taxes (no extra tax is added at checkout). Shipping is free, and the total confirmed at checkout is what we charge.</p>
         : <p>Prices are in Indian rupees and exclude GST; GST is added at checkout and shown in your total. The total confirmed at checkout is what you pay.</p>}
       <h2>Payment</h2>
       <p>Online through Razorpay.</p>

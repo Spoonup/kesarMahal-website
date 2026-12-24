@@ -8,7 +8,7 @@ import { orgSchema, websiteSchema, DEFAULT_DESC } from '../seo';
 const stepsFor = abroad => [
   ['I', 'Choose your treasures', 'Saffron, dry fruits, honey and kahwa from the Kesar Mahal pantry.'],
   abroad
-    ? ['II', 'See the price first', 'Prices are quoted by our server in your currency, incl. taxes. Any delivery fee is shown in your bag before you pay.']
+    ? ['II', 'See the price first', 'Prices are quoted by our server in your currency, incl. taxes. Shipping is free.']
     : ['II', 'See the price first', 'Prices are quoted by our server, excl. GST. GST is added at checkout, and there is no delivery fee within India.'],
   ['III', 'Shipped worldwide', 'Pantry orders ship within days. Your order page shows the expected ship date and its status.']
 ];
