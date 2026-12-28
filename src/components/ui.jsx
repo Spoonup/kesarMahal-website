@@ -25,8 +25,14 @@ export const TextBtn = ({ className, ...p }) => <button className={cx('hover:tex
 export const Diamond = ({ color = '#6B1426', className }) => <i className={cx('inline-block size-[9px] rotate-45', className)} style={{ background: color }} />;
 
 // Product photos are lazy; width/height only reserve the ratio (CSS sizes them). `alt` defaults to the label.
-export const Photo = ({ src, label, alt = label, w = 800, h = 800, className, style }) =>
-  src ? <img className={cx('block size-full object-cover', className)} src={src} alt={alt} width={w} height={h} style={style} loading="lazy" decoding="async" />
+// `fit` (arch frames): the whole photo, bottom-centred in the largest 23:25 box (nothing 0.92 or wider is cropped top or
+// bottom), with a blurred copy of itself filling the rest.
+export const Photo = ({ src, label, alt = label, w = 800, h = 800, className, style, fit }) =>
+  src && fit ? <div className="relative size-full overflow-hidden [container-type:size]">
+          <img aria-hidden className="absolute inset-0 size-full scale-125 object-cover blur-2xl" src={src} alt="" loading="lazy" decoding="async" />
+          <img className={cx('absolute inset-x-0 bottom-0 mx-auto aspect-[23/25] w-[min(100cqw,92cqh)] object-cover [mask-composite:intersect] [mask-image:linear-gradient(transparent,#000_7%),linear-gradient(to_right,transparent,#000_4%,#000_96%,transparent)]', className)} src={src} alt={alt} width={w} height={h} style={style} loading="lazy" decoding="async" />
+        </div>
+      : src ? <img className={cx('block size-full object-cover', className)} src={src} alt={alt} width={w} height={h} style={style} loading="lazy" decoding="async" />
       : <div className={cx('jaali-light flex size-full items-center justify-center p-3 text-center', className)} style={style}>
           <span className="border border-line bg-ivory px-3 py-1 font-display text-[22px] font-medium text-maroon">{label}</span>
         </div>;
@@ -54,7 +60,7 @@ export function SectionHead({ eyebrow, title, right }) {
   );
 }
 
-export function ProductCard({ p, ratio = 'aspect-square' }) {
+export function ProductCard({ p }) {
   const { add } = useStore();
   const sizes = p.sizes; // already only valid-priced sizes (see adapt)
   const [pick, setPick] = useState(0);
@@ -63,7 +69,7 @@ export function ProductCard({ p, ratio = 'aspect-square' }) {
   const ok = p.available && !!z;
   return (
     <div className="group flex flex-col border border-line bg-ivory">
-      <Link to={to} className={cx('relative block overflow-hidden', ratio)}>
+      <Link to={to} className="relative block aspect-square overflow-hidden">
         <Photo src={p.img} label={p.name} className="transition-transform duration-500 group-hover:scale-105" />
         <Badge color={p.color} abs>{p.available ? p.category : p.unpriced ? 'Unavailable' : 'Sold out'}</Badge>
       </Link>

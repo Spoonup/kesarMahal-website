@@ -52,10 +52,13 @@ export default function Home() {
           <SectionHead eyebrow="The pantry" title="Shelves of the house" />
           <div className="grid grid-cols-1 gap-[22px] min-[480px]:grid-cols-2 lg:grid-cols-4">
             {cats.map(r => (
-              <Link key={r.name} to={`/shop?category=${encodeURIComponent(r.name)}`} className="flex flex-col gap-3">
-                <div className="aspect-[3/4] rounded-t-[150px] border border-line bg-ivory p-[7px]"><div className="size-full overflow-hidden rounded-t-[143px]"><Photo src={r.p?.img} label={r.name} /></div></div>
-                <div className="flex items-center gap-2.5 font-display text-[25px] font-medium"><Diamond color={r.p?.color} />{r.name}</div>
+              <Link key={r.name} to={`/shop?category=${encodeURIComponent(r.name)}`} className="group flex flex-col gap-3 rounded-t-full outline-offset-4 outline-maroon focus-visible:outline-2">
+                <div className="aspect-[4/5] rounded-t-full border border-line bg-ivory p-[7px] transition-colors group-hover:border-gold group-focus-visible:border-gold"><div className="size-full overflow-hidden rounded-t-full"><Photo fit src={r.p?.img} label={r.name} alt="" className="motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-105 motion-safe:group-focus-visible:scale-105" /></div></div>
+                <div className="flex items-center gap-2.5 font-display text-[25px] font-medium text-maroon"><Diamond color={r.p?.color} />{r.name}</div>
                 <span className="-mt-1.5 text-[13.5px] font-light">{r.n} {r.n === 1 ? 'product' : 'products'}</span>
+                <span className="mt-auto flex min-h-11 items-center justify-between gap-3 border border-maroon px-4 py-2.5 font-cinzel text-[12px] uppercase tracking-[.22em] text-maroon transition-colors group-hover:bg-maroon group-hover:text-ivory group-focus-visible:bg-maroon group-focus-visible:text-ivory">
+                  Shop {r.name}<span aria-hidden className="motion-safe:transition-transform motion-safe:group-hover:translate-x-1 motion-safe:group-focus-visible:translate-x-1">→</span>
+                </span>
               </Link>
             ))}
           </div>
