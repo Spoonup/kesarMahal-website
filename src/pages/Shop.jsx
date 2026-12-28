@@ -54,7 +54,7 @@ export default function Shop() {
       {catalogue.status === 'loading' ? <Skeleton /> : catalogue.status === 'error' ? (
         <div className={cx('pb-24', PX)}><ErrorBox retry={loadCatalogue}>{catalogue.error || 'Could not load the pantry.'}</ErrorBox></div>
       ) : items.length ? (
-        <div className={cx('grid gap-6 pb-[72px] min-[560px]:grid-cols-2 lg:grid-cols-3', PX)}>{items.map(p => <ProductCard key={p.id} p={p} ratio="aspect-[4/3]" />)}</div>
+        <div className={cx('grid gap-6 pb-[72px] min-[560px]:grid-cols-2 lg:grid-cols-3', PX)}>{items.map(p => <ProductCard key={p.id} p={p} />)}</div>
       ) : (
         <div className={cx('flex flex-col items-start gap-4 pb-24 pt-8', PX)}><H2>Nothing matches yet.</H2><Btn ghost onClick={() => setParams({}, { replace: true })}>CLEAR FILTERS</Btn></div>
       )}
