@@ -42,7 +42,7 @@ export default function SignIn() {
     <main className="grid min-h-screen lg:grid-cols-2">
       <div className="jaali hidden items-center justify-center p-10 lg:flex"><Arch gold2 className="max-w-[380px] aspect-[380/520]"><img src="/assets/km-logo.jpg" alt="" className="size-full object-cover" /></Arch></div>
       <form onSubmit={submit} className="flex flex-col justify-center gap-[22px] px-6 py-12 sm:px-12 lg:px-24 lg:py-20">
-        <Link to="/" className="font-cinzel text-2xl font-medium text-maroon">Kesar Mahal</Link>
+        <Link to="/" translate="no" className="font-cinzel text-2xl font-medium text-maroon">Kesar Mahal</Link>
         <H1 className="text-[clamp(36px,4.4vw,50px)] leading-[1.04]">{signup ? 'Join the house.' : 'Welcome back to the house.'}</H1>
         <p className="text-[15px] font-light leading-[1.6]">Your orders and saved addresses, in one place. You can also check out as a guest.</p>
         {!signup && <p className="text-[14px] font-light text-muted">Already have an account? Sign in with the same details here.</p>}

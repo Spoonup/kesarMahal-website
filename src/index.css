@@ -45,3 +45,13 @@
     repeating-linear-gradient(45deg, transparent 0 17px, rgba(176,141,87,.25) 17px 18px),
     repeating-linear-gradient(-45deg, transparent 0 17px, rgba(176,141,87,.25) 17px 18px);
 }
+
+/* Google Website Translator: hide its top banner and the body offset it adds; theme the picker (footer, dark ground).
+   "Powered by Google Translate" stays visible (Google attribution). */
+body { top: 0 !important; }
+body > .skiptranslate { display: none !important; }
+.km-translate .goog-te-gadget { color: #A8998C; font-size: 12px; }
+.km-translate select { margin: 0 8px 0 0 !important; min-height: 44px; max-width: 220px; border: 1px solid var(--color-gold); background: var(--color-ink); color: #EADFD0; padding: 0 10px; font: 14px var(--font-sans); }
+.km-translate a { color: var(--color-gold2) !important; }
+.km-translate .goog-te-gadget span { white-space: nowrap; }
+.km-translate img { display: inline; vertical-align: middle; } /* Tailwind makes img block, which stacks the attribution */

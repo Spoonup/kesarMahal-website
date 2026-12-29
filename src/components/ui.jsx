@@ -88,7 +88,7 @@ export function ProductCard({ p }) {
         <div className="mt-auto flex flex-col gap-3 pt-4">
           <div>
             <div className="flex items-baseline justify-between gap-2">
-              <span className="text-[19px] font-medium">{z ? fmt(z.price, p.currency) : ''}{z?.label && <small className="text-[13px] font-light text-muted"> / {z.label}</small>}</span>
+              <span translate="no" className="text-[19px] font-medium">{z ? fmt(z.price, p.currency) : ''}{z?.label && <small className="text-[13px] font-light text-muted"> / {z.label}</small>}</span>
               <Link to={to} className="font-cinzel text-[10px] uppercase tracking-[.22em] text-goldtext hover:text-maroon">View details</Link>
             </div>
             {z && <span className="block text-[11.5px] font-light text-muted">{p.currency !== 'INR' ? 'incl. taxes' : 'excl. GST'}</span>}

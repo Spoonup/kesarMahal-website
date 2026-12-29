@@ -28,7 +28,7 @@ export default function Track() {
         <div className="flex flex-col">
           {rows.map(({ id, o }) => (
             <div key={id} className="flex flex-wrap items-baseline justify-between gap-x-5 gap-y-1 border-t border-line py-3.5 text-[14.5px]">
-              <span><span className="font-mono text-[13px] font-medium">{o ? `#${o.orderNumber}` : 'Saved order'}</span>{o && <span className="text-muted"> · {statusInfo(o).label} · {date(o.createdAt)}{orderTotal(o) > 0 ? ` · ${fmt(orderTotal(o), orderCurrency(o))}` : ''}</span>}</span>
+              <span><span translate="no" className="font-mono text-[13px] font-medium">{o ? `#${o.orderNumber}` : 'Saved order'}</span>{o && <span className="text-muted"> · {statusInfo(o).label} · {date(o.createdAt)}{orderTotal(o) > 0 && <span translate="no"> · {fmt(orderTotal(o), orderCurrency(o))}</span>}</span>}</span>
               <Link to={`/confirmed/${id}`}>View order</Link>
             </div>
           ))}

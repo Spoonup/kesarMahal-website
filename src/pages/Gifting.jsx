@@ -80,7 +80,7 @@ export default function Gifting() {
           <Step n="I" title="Choose a box" right={<span className="text-[12.5px] text-muted">{abroad ? 'Prices incl. taxes' : 'Prices excl. GST'}</span>}>
             <div className="grid grid-cols-3 gap-2.5 sm:gap-3.5">{boxes.map(b => b.item ? (
               <button key={b.key} type="button" aria-pressed={b.key === box.key} className={opt(b.key === box.key)} onClick={() => pickTier(b)}>
-                <b className="font-display text-2xl font-medium text-maroon">{b.key}</b><span className="text-[13px] text-muted">{b.n} treasures</span><span className="mt-1.5 text-sm font-medium">Box {fmt(b.item.sizes[0].price, b.item.currency)}</span>
+                <b className="font-display text-2xl font-medium text-maroon">{b.key}</b><span className="text-[13px] text-muted">{b.n} treasures</span><span className="mt-1.5 text-sm font-medium">Box <span translate="no">{fmt(b.item.sizes[0].price, b.item.currency)}</span></span>
               </button>) : (
               <div key={b.key} aria-disabled="true" className={cx(opt(false), 'jaali-light border-dashed opacity-80')}>
                 <b className="font-display text-2xl font-medium text-maroon">{b.key}</b><span className="text-[13px] text-muted">{b.n} treasures</span><Label className="mt-1.5 text-goldtext">Unavailable</Label>
@@ -100,9 +100,9 @@ export default function Gifting() {
                   <div className="flex flex-col px-3 py-2.5"><b className="font-display text-[18px] font-medium leading-[1.1] text-maroon">{p.name}</b>
                     {many ? (
                       <select aria-label={`Pack size for ${p.name}`} value={sz.id} onChange={e => setSizeOf(s => ({ ...s, [p.id]: e.target.value }))} className="-ml-1 mt-1 w-full bg-transparent text-xs text-muted">
-                        {sizesOf(p).map(z => <option key={z.id} value={z.id}>{z.label} · {fmt(z.price, p.currency)}</option>)}
+                        {sizesOf(p).map(z => <option key={z.id} value={z.id} translate="no">{z.label} · {fmt(z.price, p.currency)}</option>)}
                       </select>
-                    ) : <span className="text-xs text-muted">{[sz.label, fmt(sz.price, p.currency)].filter(Boolean).join(' · ')}</span>}
+                    ) : <span translate="no" className="text-xs text-muted">{[sz.label, fmt(sz.price, p.currency)].filter(Boolean).join(' · ')}</span>}
                   </div>
                 </div>);
             })}</div>
@@ -132,11 +132,11 @@ export default function Gifting() {
         </div>
         <div className="font-display text-[26px] font-medium text-maroon">The {box.key} · {colour.name}</div>
         <Lines>
-          {chosen.map((t, i) => <Line key={t.id}><span className="font-light">{t.name}, {sizeFor(t).label}</span><span>{q ? fmt(lineAmount(q.lines[i + 1]), qCur) : '—'}</span></Line>)}
-          <Line><span className="font-light">Box, tissue &amp; seal</span><span>{q ? fmt(lineAmount(q.lines[0]), qCur) : '—'}</span></Line>
-          {q && !foreign && <Line><span className="font-light">GST</span><span>{fmt(q.totals.taxTotal, qCur)}</span></Line>}
+          {chosen.map((t, i) => <Line key={t.id}><span className="font-light">{t.name}, {sizeFor(t).label}</span><span translate="no">{q ? fmt(lineAmount(q.lines[i + 1]), qCur) : '—'}</span></Line>)}
+          <Line><span className="font-light">Box, tissue &amp; seal</span><span translate="no">{q ? fmt(lineAmount(q.lines[0]), qCur) : '—'}</span></Line>
+          {q && !foreign && <Line><span className="font-light">GST</span><span translate="no">{fmt(q.totals.taxTotal, qCur)}</span></Line>}
           {/* Abroad the box is shown without delivery: the fee depends on the whole bag, so the bag adds it. */}
-          <Line total><span>{foreign ? 'Box total (incl. taxes)' : 'Total'}</span><span>{q ? fmt(foreign ? q.totals.itemsSubtotal : q.totals.calculatedTotal, qCur) : '—'}</span></Line>
+          <Line total><span>{foreign ? 'Box total (incl. taxes)' : 'Total'}</span><span translate="no">{q ? fmt(foreign ? q.totals.itemsSubtotal : q.totals.calculatedTotal, qCur) : '—'}</span></Line>
         </Lines>
         {added ? <Btn to="/bag">VIEW BAG</Btn> : <Btn disabled={!q} onClick={add}>{!box.item ? 'BOX UNAVAILABLE' : !full ? `CHOOSE ${box.n - chosen.length} MORE` : status === 'loading' ? 'PRICING…' : 'ADD BOX TO BAG'}</Btn>}
         <span className="text-[12.5px] leading-normal text-muted">{!box.item ? 'Gift boxes are unavailable right now. ' : ''}{foreign ? 'Prices incl. taxes; shipping is free.' : 'Prices exclude GST, which is added above.'} Prices are never printed inside the box.</span>

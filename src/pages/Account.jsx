@@ -33,7 +33,7 @@ export default function Account() {
     <div className={cx('grid gap-12 pb-[72px] pt-12 md:grid-cols-[240px_minmax(0,1fr)]', PX)}>
       <aside className="flex flex-col text-[15px]">
         <h1 className="mb-4 font-display text-[30px] font-medium text-maroon">Salaam, {user.username}</h1>
-        <span className={cx(navItem, 'bg-maroon text-ivory')}>Orders</span><span className={navItem}>{user.email}</span>
+        <span className={cx(navItem, 'bg-maroon text-ivory')}>Orders</span><span translate="no" className={navItem}>{user.email}</span>
         <TextBtn className={cx(navItem, 'text-muted')} onClick={() => { signOut(); nav('/'); }}>Sign out</TextBtn>
       </aside>
       <div className="flex flex-col gap-9">
@@ -44,9 +44,9 @@ export default function Account() {
           {status === 'ready' && !rows.length && <div className="flex flex-col items-start gap-4"><H2>No orders yet.</H2><Btn to="/shop">SHOP THE HARVEST</Btn></div>}
           {rows.map(o => (
             <div key={o.id} className="grid grid-cols-[1fr_auto] items-center gap-x-5 gap-y-1 border-t border-line py-[18px] text-[14.5px] md:grid-cols-[110px_minmax(0,1fr)_110px_auto_auto]">
-              <span className="font-mono text-[13px] font-medium">#{o.orderNumber}</span>
+              <span translate="no" className="font-mono text-[13px] font-medium">#{o.orderNumber}</span>
               <span className="order-last col-span-2 font-light md:order-none md:col-span-1">{o.items.map(i => `${i.name} × ${i.quantity}`).join(' · ')} <em className="text-muted">({statusInfo(o).label})</em></span>
-              <span>{fmt(orderTotal(o), orderCurrency(o))}</span>
+              <span translate="no">{fmt(orderTotal(o), orderCurrency(o))}</span>
               <button className="border-b border-maroon text-[13px] text-maroon" onClick={() => reorder(o)}>Reorder</button>
               <Link className="border-b border-maroon text-[13px] text-maroon" to={`/confirmed/${o.id}`}>View</Link>
             </div>

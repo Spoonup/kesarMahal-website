@@ -37,7 +37,7 @@ export default function CouponCard({ offers, currency, code, applied, ok, error,
                 <li key={o.code} className={cx('flex items-center justify-between gap-3 border bg-ivory p-3', on ? 'border-maroon ring-1 ring-maroon' : 'border-line2')}>
                   <div className="min-w-0">
                     <span className="inline-block bg-maroon px-2 py-0.5 text-[12px] font-medium text-ivory">{couponBadge(o, currency)}</span>
-                    <span className="mt-1.5 block break-all font-mono text-[14px] tracking-[.06em]">{o.code}</span>
+                    <span translate="no" className="mt-1.5 block break-all font-mono text-[14px] tracking-[.06em]">{o.code}</span>
                     <span className="block text-[12px] text-muted">{couponTerms(o, currency)}</span>
                     {on && ok && <span className="block text-[12px] font-medium text-pine">✓ Applied</span>}
                   </div>

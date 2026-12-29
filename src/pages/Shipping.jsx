@@ -42,7 +42,7 @@ export default function Shipping() {
       </ul>
       <h2>Customs, duties &amp; taxes outside India</h2>
       <p><b>No surprise charges at your door.</b> Prices for delivery outside India already include import duties and taxes. We ship with duties paid, so you won’t be asked to pay anything when your parcel arrives.</p>
-      <p>If a courier or customs office asks you for money, don’t pay it if you can avoid it. Contact us first at <a href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a> with your order number. If you’ve already paid, send us the receipt and we’ll refund the full amount within 7 working days.</p>
+      <p>If a courier or customs office asks you for money, don’t pay it if you can avoid it. Contact us first at <a translate="no" href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a> with your order number. If you’ve already paid, send us the receipt and we’ll refund the full amount within 7 working days.</p>
       <p><b>Customs checks:</b> customs may open or hold a parcel for inspection. That can add 2–5 working days to delivery, which we can’t control. Contact us for an update.</p>
       <p><b>Your part:</b> please give a complete, correct address and a phone number the courier can reach.</p>
       <p><b>Refused or unclaimed parcels:</b> if a parcel is refused or not collected and comes back to us, we’ll refund the product price minus the return shipping cost.</p>

@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState, useCallback } from 'react';
 import { api, getUserToken, setUserToken, getCountryToken } from './api';
 import { adapt, sortShelf, lineKey, bagKey } from './data';
+import { initTranslate } from './translate';
 
 const Ctx = createContext();
 export const useStore = () => useContext(Ctx);
@@ -58,6 +59,7 @@ export function StoreProvider({ children }) {
   const country = settings?.country || 'IN';
   const currency = settings?.currency || 'INR';
   const abroad = currency !== 'INR';
+  useEffect(() => { if (abroad) initTranslate(); }, [abroad]);
 
   // Only a real 401 ends the session (request() clears km_token then). A network blip or 5xx is retried and keeps the token.
   useEffect(() => {

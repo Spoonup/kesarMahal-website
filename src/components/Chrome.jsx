@@ -3,9 +3,10 @@ import { Link, useSearchParams, useLocation } from 'react-router-dom';
 import { useStore } from '../store';
 import { categoriesOf, resolveShelf } from '../data';
 import { cx, Label, PX } from './ui';
+import { mountTranslate } from '../translate';
 
 export const Wordmark = ({ size = 26, to = '/', className }) => (
-  <Link to={to} className={cx('flex flex-col items-center gap-1 text-maroon', className)}>
+  <Link to={to} translate="no" className={cx('flex flex-col items-center gap-1 text-maroon', className)}>
     <span className="font-cinzel font-medium leading-none tracking-[.04em]" style={{ fontSize: size }}>Kesar Mahal</span>
     <small className="font-cinzel text-[7px] uppercase tracking-[.2em] text-pine sm:text-[8.5px] sm:tracking-[.34em]">Treasures from Kashmir</small>
   </Link>
@@ -69,13 +70,13 @@ const FH = ({ children }) => <Label className="mb-1.5 text-[10.5px] text-gold2">
 
 export function Footer() {
   const [done, setDone] = useState(false);
-  const { catalogue } = useStore();
+  const { catalogue, abroad } = useStore();
   const cats = categoriesOf(catalogue.products).slice(0, 4);
   return (
     <footer className={cx('flex flex-col gap-12 bg-ink pb-7 pt-16 text-[#EADFD0]', PX)}>
       <div className="grid grid-cols-2 gap-10 text-sm font-light md:grid-cols-[2fr_1fr_1fr_1fr] [&>div]:flex [&>div]:flex-col [&>div]:gap-2.5">
         <div className="col-span-2 md:col-span-1">
-          <span className="font-cinzel text-2xl font-medium text-ivory">Kesar Mahal</span>
+          <span translate="no" className="font-cinzel text-2xl font-medium text-ivory">Kesar Mahal</span>
           <p className="max-w-[340px] text-[14.5px]">Letters from the valley: harvest news, recipes, first access to limited lots. Once a month.</p>
           {done ? <p className="text-gold2">Shukriya. Look out for the next letter.</p> : (
             <form className="flex max-w-[380px] border-b border-gold focus-within:ring-2 focus-within:ring-gold2" onSubmit={e => { e.preventDefault(); setDone(true); }}>
@@ -89,7 +90,9 @@ export function Footer() {
         <div><FH>Help</FH><FL to="/shipping">Shipping</FL><FL to="/returns">Returns</FL><FL to="/track">Track order</FL><FL to="/storage">Storage guide</FL><FL to="/faq">FAQ</FL></div>
       </div>
       <div className="flex flex-wrap justify-between gap-3 border-t border-gold/40 pt-5 text-[12.5px] font-light">
-        <em className="font-display text-[17px] text-gold2">A Spoonup house</em><span>© 2026 Kesar Mahal · <FL to="/terms">Terms</FL> · <FL to="/privacy">Privacy</FL></span>
+        <em translate="no" className="font-display text-[17px] text-gold2">A Spoonup house</em>
+        {abroad && <div ref={mountTranslate} />}
+        <span>© 2026<span translate="no"> Kesar Mahal </span>· <FL to="/terms">Terms</FL> · <FL to="/privacy">Privacy</FL></span>
       </div>
     </footer>
   );

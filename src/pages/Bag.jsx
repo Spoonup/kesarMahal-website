@@ -36,11 +36,11 @@ export default function Bag() {
                     <div><Badge color="#8A5E9C">Gift box</Badge><div className="mt-2 font-display text-[25px] font-medium text-maroon">The {g?.tier || 'Gift'} · {g?.colour}</div>
                       {g?.note && <div className="font-display text-[17px] italic text-muted">“{g.note}”</div>}
                       <TextBtn className="mt-1 text-[13px] text-muted" onClick={() => removeGift(l.gift)}>Remove box</TextBtn></div>
-                    <span className="min-w-20 text-right text-[17px] font-medium">{qs.every(Boolean) ? fmt(qs.reduce((a, q) => a + lineAmount(q), 0)) : '…'}</span>
+                    <span translate="no" className="min-w-20 text-right text-[17px] font-medium">{qs.every(Boolean) ? fmt(qs.reduce((a, q) => a + lineAmount(q), 0)) : '…'}</span>
                   </div>
                   <div className="flex flex-col gap-1 border-l border-gold pl-4 text-[14.5px]">
                     {items.map((x, i) => (
-                      <div key={bagKey(x)} className="flex justify-between gap-3"><span className="font-light">{BOXES.some(b => b.product === byId(x.productId)?.name) ? 'Box, tissue & seal' : [byId(x.productId)?.name, byId(x.productId)?.sizes.find(z => z.id === x.sizeId)?.label].filter(Boolean).join(', ')}</span><span>{qs[i] ? fmt(lineAmount(qs[i])) : '…'}</span></div>
+                      <div key={bagKey(x)} className="flex justify-between gap-3"><span className="font-light">{BOXES.some(b => b.product === byId(x.productId)?.name) ? 'Box, tissue & seal' : [byId(x.productId)?.name, byId(x.productId)?.sizes.find(z => z.id === x.sizeId)?.label].filter(Boolean).join(', ')}</span><span translate="no">{qs[i] ? fmt(lineAmount(qs[i])) : '…'}</span></div>
                     ))}
                   </div>
                 </div>
@@ -57,7 +57,7 @@ export default function Bag() {
                   <div className="text-[13px] text-muted">{[label, q && (lineAmount(q) > 0 ? `${fmt(q.unitPrice)} each` : 'No price set')].filter(Boolean).join(' · ')}</div>
                   <TextBtn className="mt-1 text-[13px] text-muted" onClick={() => remove(key)}>Remove</TextBtn></div>
                 <Qty value={l.qty} set={n => setQty(key, n)} label={[p?.name, label].filter(Boolean).join(', ')} />
-                <span className="col-start-3 min-w-20 text-right text-[17px] font-medium sm:col-start-auto">{q ? fmt(lineAmount(q)) : '…'}</span>
+                <span translate="no" className="col-start-3 min-w-20 text-right text-[17px] font-medium sm:col-start-auto">{q ? fmt(lineAmount(q)) : '…'}</span>
               </div>
             );
           })}

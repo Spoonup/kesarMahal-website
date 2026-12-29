@@ -84,7 +84,7 @@ export default function Product() {
             <fieldset className="flex flex-col gap-2.5">
               <legend className="mb-2.5 font-cinzel text-[11px] uppercase tracking-[.28em] text-goldtext">Pack size</legend>
               <div className="flex flex-wrap gap-2.5">{p.sizes.map((z, i) => (
-                <button key={z.id} type="button" aria-pressed={i === size} onClick={() => setSize(i)} className={cx('flex min-w-[110px] flex-col items-start gap-0.5 border border-maroon px-5 py-3 text-sm', i === size ? 'bg-maroon text-ivory' : 'text-maroon')}><b className="font-medium">{z.label}</b><span className="text-xs opacity-80">{fmt(z.price, p.currency)}</span></button>
+                <button key={z.id} type="button" aria-pressed={i === size} onClick={() => setSize(i)} className={cx('flex min-w-[110px] flex-col items-start gap-0.5 border border-maroon px-5 py-3 text-sm', i === size ? 'bg-maroon text-ivory' : 'text-maroon')}><b className="font-medium">{z.label}</b><span translate="no" className="text-xs opacity-80">{fmt(z.price, p.currency)}</span></button>
               ))}</div>
             </fieldset>
           )}
@@ -92,7 +92,7 @@ export default function Product() {
             <div className="inline-flex items-center border border-maroon">
               <button type="button" aria-label={`Less ${p.name}`} className="h-[52px] w-11 text-xl text-maroon" onClick={() => setQty(q => Math.max(1, q - 1))}>−</button><span className="w-8 text-center font-medium" aria-live="polite">{qty}</span><button type="button" aria-label={`More ${p.name}`} className="h-[52px] w-11 text-xl text-maroon" onClick={() => setQty(q => Math.min(MAX_QTY, q + 1))}>+</button>
             </div>
-            <Btn className="flex-1" disabled={!ok} onClick={() => add(p, s, qty)}>{ok ? `ADD TO BAG · ${fmt(s.price * qty, p.currency)}` : p.unpriced ? 'UNAVAILABLE' : 'SOLD OUT'}</Btn>
+            <Btn className="flex-1" disabled={!ok} onClick={() => add(p, s, qty)}>{ok ? <>ADD TO BAG ·<span translate="no"> {fmt(s.price * qty, p.currency)}</span></> : p.unpriced ? 'UNAVAILABLE' : 'SOLD OUT'}</Btn>
           </div>
           <div className="border-t border-line">
             {!['Beauty', 'Oils', 'Health'].includes(p.category) && <Fold title="How to use">{isSaffron ? 'Steep 3–4 threads in warm milk or water for ten minutes before adding to kahwa, phirni or biryani.' : 'Eat as is, or use in cooking, baking and gifting. Pairs well with kahwa.'}</Fold>}

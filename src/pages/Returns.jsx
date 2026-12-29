@@ -4,7 +4,7 @@ import usePageMeta from '../usePageMeta';
 import { CONTACT } from '../contact';
 import { pageSchema, breadcrumbSchema } from '../seo';
 
-const email = <a href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a>;
+const email = <a translate="no" href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a>;
 
 export default function Returns() {
   const desc = 'Kesar Mahal returns and refunds: damaged-product terms for India, and returns, lost parcels and refunds for orders outside India.';

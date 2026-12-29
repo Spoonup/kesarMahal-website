@@ -321,7 +321,7 @@ export default function Checkout() {
     : online ? <><b className="font-medium">Pay online</b><br /><span className="font-light">{cur === 'INR' ? 'UPI, card or netbanking via Razorpay.' : `Card payment via Razorpay, charged in ${CURRENCY_NAMES[cur] || cur}.`}</span></>
     : <span className="text-kesar">{UNAVAILABLE}</span>;
   const payDisabled = busy || !quote || status === 'loading' || blocked || !online;
-  const payLabel = busy ? 'PLACING ORDER…' : online ? `PAY ${fmt(total)}` : 'PAYMENT UNAVAILABLE';
+  const payLabel = busy ? 'PLACING ORDER…' : online ? <>PAY<span translate="no"> {fmt(total)}</span></> : 'PAYMENT UNAVAILABLE';
 
   return (
     <main>
@@ -394,7 +394,7 @@ export default function Checkout() {
           {quote && (
             <div className="flex flex-col gap-2">
               {quote.lines.map((l, i) => (
-                <div key={i} className="flex justify-between gap-3"><span className="font-light">{byId(l.productId)?.name || l.name}{l.sizeLabel ? `, ${l.sizeLabel}` : ''}{l.quantity > 1 ? ` × ${l.quantity}` : ''}</span><span>{fmt(lineAmount(l))}</span></div>
+                <div key={i} className="flex justify-between gap-3"><span className="font-light">{byId(l.productId)?.name || l.name}{l.sizeLabel ? `, ${l.sizeLabel}` : ''}{l.quantity > 1 ? ` × ${l.quantity}` : ''}</span><span translate="no">{fmt(lineAmount(l))}</span></div>
               ))}
             </div>
           )}
@@ -408,7 +408,7 @@ export default function Checkout() {
         </aside>
       </div>
       <div className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-4 border-t border-line bg-ivory px-5 py-3 lg:hidden">
-        <div className="flex flex-col leading-tight"><span className="text-[12px] text-muted">Total</span><span className="font-display text-[22px] font-medium">{quote ? fmt(total) : '…'}</span></div>
+        <div className="flex flex-col leading-tight"><span className="text-[12px] text-muted">Total</span><span translate="no" className="font-display text-[22px] font-medium">{quote ? fmt(total) : '…'}</span></div>
         <Btn className="flex-1" disabled={payDisabled} aria-busy={busy}>{busy ? 'PLACING ORDER…' : online ? 'PAY NOW' : 'PAYMENT UNAVAILABLE'}</Btn>
       </div>
       </form>
